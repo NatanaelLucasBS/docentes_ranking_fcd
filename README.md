@@ -69,7 +69,7 @@ flowchart TB
 | Exigência do Professor | Implementação e Trava Arquitetural no Projeto |
 | :--- | :--- |
 | **Inspiração em `ranking.org.br` e `circular-ufrn`** | Une o modelo de pontuação acumulada, estrelas e dossiê auditável de carreira do *Ranking dos Políticos* com a consulta ágil mobile-first do *Circular UFRN*. |
-| **Uso do `dados.ufrn.br` (Pessoas/Avaliação + Pesquisa, Ensino, Extensão + Canais)** | Mapeado integralmente em [`config/ufrn_datasets.yaml`](./config/ufrn_datasets.yaml), partindo de `docentes` e `avaliacao-da-docencia` e cruzando projetos, bolsas abertas, orientações e redes ativas. |
+| **Uso do `dados.ufrn.br` (Pessoas/Avaliação + Pesquisa, Ensino, Extensão + Canais)** | Mapeado integralmente em [`config/ufrn_datasets.yaml`](./config/ufrn_datasets.yaml), partindo de `docentes` e `avaliacoes-de-docencia` e cruzando projetos, bolsas abertas, orientações e redes ativas. |
 | **Metodologia pública no produto final, mas NÃO compartilhada no desenvolvimento** | Parâmetros reais isolados em `config/methodology.private.yaml` e `docs/private/` (listados no [`.gitignore`](./.gitignore)). Na apresentação (**Etapa d**), `METHODOLOGY_VISIBILITY=public` publica a página aberta da metodologia. |
 | **Item (a) — Preparação, junção de bases e Base Curada Final para relatórios** | Pipeline `etl/` gera a base curada consolidada da carreira docente em `data/gold/` pronta para relatórios estatísticos e analíticos. |
 | **Item (b) — Fórmula do score justificada, faixas e categorização (Estrelas)** | Motor em [`etl/src/scoring/engine.py`](./etl/src/scoring/engine.py) com pontuação multidimensional de carreira, faixas classificatórias e conversão em Estrelas (`1★` a `5★`). |
@@ -126,9 +126,9 @@ docentes/
 - Blindagem de sigilo metodológico para desenvolvimento em equipe;
 - Alinhamento estrito do escopo ao **Ranking de Carreira Docente**.
 
-### Fase 1 — Extração Histórica `dados.ufrn.br` & Unificação de Carreira (`Etapa a — Parte 1`)
-- Coleta automatizada de toda a série histórica via API CKAN (`docentes`, `avaliacao-da-docencia`, `turmas`, `projetos-de-ensino`, `projetos-de-pesquisa`, `membros-projetos-de-pesquisa`, `bolsistas-de-iniciacao-cientifica`, `grupos-de-pesquisa`, `acoes-de-extensao`, `produtos-de-extensao`, `trabalhos-de-conclusao-de-curso`, `orientacoes-pos-graduacao`);
-- Padronização e vínculo integral por `id_servidor` / `siape` na camada `data/silver/`.
+### Fase 1 — Extração Histórica `dados.ufrn.br` & Unificação de Carreira (`Etapa a — Parte 1`) *(Concluída)*
+- Coleta automatizada de toda a série histórica via API CKAN (`19` pacotes oficiais, `99` arquivos CSV, `~366,7 MB` auditados em `data/bronze/manifest_bronze.json`);
+- Unificação determinística dos **2.860 docentes únicos ativos da UFRN** por `id_servidor` e `siape` na camada `data/silver/` (`36.187` projetos abertos válidos, `46.166` bolsas remuneradas geradas, `42.440` avaliações semestrais e `50.066` registros de orientação), validada por `6/6` testes automatizados em [`etl/tests/test_phase1_silver.py`](./etl/tests/test_phase1_silver.py) — detalhes em [`docs/architecture/FASE-01-mapeamento-execucao.md`](./docs/architecture/FASE-01-mapeamento-execucao.md).
 
 ### Fase 2 — Cruzamento de Canais Ativos, Base Curada Gold & Relatórios (`Etapa a — Parte 2`)
 - Mapeamento dos canais públicos ativos de comunicação docente (Portal SIGAA, GitHub, YouTube, LinkedIn, OpenAlex/ORCID);

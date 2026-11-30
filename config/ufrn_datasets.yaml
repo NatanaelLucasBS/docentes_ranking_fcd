@@ -1,9 +1,7 @@
 # ==============================================================================
-# Catálogo Oficial de Conjuntos de Dados — Portal de Dados Abertos da UFRN
-# Fonte Primária: https://dados.ufrn.br (API CKAN v3)
-# Escopo Temporal: HISTÓRICO INTEGRAL DA CARREIRA DO DOCENTE NA UFRN
-# Foco: Expandir o Ranking Docente validando as aulas pelo histórico de projetos,
-#       bolsas abertas, orientações e canais ativos (sem substituir o SIGAA).
+# Catálogo Oficial Verificado — Portal de Dados Abertos da UFRN (dados.ufrn.br)
+# Slugs validados diretamente contra a API CKAN v3 em data/bronze/ufrn_ckan_catalog_snapshot.json
+# Escopo Temporal: SÉRIE HISTÓRICA INTEGRAL DA CARREIRA DO DOCENTE NA UFRN
 # ==============================================================================
 
 portal:
@@ -12,111 +10,80 @@ portal:
   career_scope: "FULL_HISTORICAL_SERIES"
   join_keys:
     primary: "id_servidor"
-    aliases: ["id_docente", "id_docente_interno", "id_coordenador", "id_orientador"]
+    aliases: ["id_docente", "id_docente_interno", "id_coordenador", "id_orientador", "id_pesquisador"]
     institutional_code: "siape"
 
 dimensions:
-  # 1. ÂNCORA OBRIGATÓRIA DO ENUNCIADO: PESSOAS & AVALIAÇÃO DOCENTE
+  # 1. ÂNCORA OBRIGATÓRIA: PESSOAS, LOTAÇÃO & PROGRESSÃO NA CARREIRA
   pessoas_carreira:
-    description: "Trajetória funcional do docente na UFRN desde a admissão, titulação, regime e lotação"
+    description: "Cadastro funcional dos docentes, unidades acadêmicas e progressões na carreira UFRN"
     datasets:
       - slug: "docentes"
-        search_query: "docentes"
-        required_fields:
-          - id_servidor
-          - siape
-          - nome
-          - formacao
-          - tipo_jornada_trabalho
-          - vinculo
-          - categoria
-          - classe_funcional
-          - id_unidade_lotacao
-          - lotacao
-          - admissao
+        ranking_criterion: "Cadastro mestre (id_servidor, siape, admissao, formacao, jornada, unidade)"
+      - slug: "unidades"
+        ranking_criterion: "Hierarquia oficial de Centros, Departamentos e Unidades da UFRN"
+      - slug: "unidades-academicas"
+        ranking_criterion: "Detalhamento complementar das Unidades Acadêmicas"
+      - slug: "progressoes"
+        ranking_criterion: "Histórico de progressões funcionais ao longo da carreira na UFRN"
 
+  # 2. AVALIAÇÃO DOCENTE (DISCENTE & INSTITUCIONAL)
   avaliacao_docente:
-    description: "Série histórica completa das avaliações discentes por turma e semestre na UFRN"
+    description: "Série histórica completa das avaliações discentes em sala e avaliações de desempenho"
     datasets:
-      - slug: "avaliacao-da-docencia"
-        search_query: "avaliacao docencia"
-        required_fields:
-          - id_docente
-          - nome_docente
-          - id_turma
-          - ano
-          - periodo
-          - qtd_discentes
-          - postura_profissional
-          - postura_profissional_DP
-          - atuacao_profissional
-          - atuacao_profissional_DP
+      - slug: "avaliacoes-de-docencia"
+        ranking_criterion: "Notas históricas de atuação profissional e postura profissional por turma"
+      - slug: "avaliacoes-de-desempenho-de-docentes"
+        ranking_criterion: "Avaliações institucionais de desempenho docente na carreira"
 
-  # 2. EXPANSÃO DO RANKING: ENSINO, PROJETOS DE MONITORIA & BOLSAS DE ENSINO
+  # 3. ENSINO, PROJETOS DE ENSINO/MONITORIA, TURMAS & ORIENTAÇÕES
   ensino_e_bolsas_monitoria:
-    description: "Histórico de turmas ministradas, projetos de ensino/monitoria abertos e orientações"
+    description: "Validação em ensino: turmas ministradas na carreira, projetos de ensino/monitoria e orientações"
     datasets:
-      - slug: "turmas"
-        search_query: "turmas"
-        ranking_criterion: "Volume histórico de aulas ministradas e regularidade na carreira"
-      - slug: "componentes-curriculares-presenciais"
-        search_query: "componentes curriculares"
-        ranking_criterion: "Contextualização da complexidade das disciplinas lecionadas"
-      - slug: "matriculas-componentes"
-        search_query: "matriculas componentes"
-        ranking_criterion: "Desempenho e aprovação contextualizada das turmas do docente"
       - slug: "projetos-de-ensino"
-        search_query: "monitoria ensino"
-        ranking_criterion: "Projetos de monitoria/ensino e bolsas abertas para validar e apoiar suas aulas"
+        ranking_criterion: "Projetos de ensino e monitoria abertos pelo docente para qualificar e validar suas aulas"
+      - slug: "orientacoes-docentes"
+        ranking_criterion: "Série histórica anual de orientações acadêmicas realizadas por docentes da UFRN"
       - slug: "trabalhos-de-conclusao-de-curso"
-        search_query: "trabalhos conclusao curso"
-        ranking_criterion: "Total acumulado de TCCs orientados na carreira"
-      - slug: "orientacoes-pos-graduacao"
-        search_query: "orientacoes pos graduacao"
-        ranking_criterion: "Total acumulado de dissertações e teses orientadas na UFRN"
+        ranking_criterion: "Histórico consolidado de orientações de TCC na graduação"
+      - slug: "componentes-curriculares"
+        ranking_criterion: "Cadastro de disciplinas presenciais, semipresenciais e EAD"
+      - slug: "turmas"
+        ranking_criterion: "Série histórica integral de todas as turmas ofertadas na UFRN"
 
-  # 3. EXPANSÃO DO RANKING: PESQUISA, PROJETOS CIENTÍFICOS & BOLSAS DE IC ABERTAS
+  # 4. PESQUISA, PROJETOS CIENTÍFICOS & BOLSAS DE IC / APOIO ABERTAS
   pesquisa_projetos_e_bolsas:
-    description: "Validação científica das aulas: projetos abertos, grupos liderados e bolsas de IC geradas"
+    description: "Validação científica das aulas: projetos abertos, grupos liderados e bolsas de IC/Apoio geradas"
     datasets:
       - slug: "projetos-de-pesquisa"
-        search_query: "projetos de pesquisa"
-        ranking_criterion: "Quantidade, continuidade e coordenação de projetos de pesquisa abertos na carreira"
-      - slug: "membros-projetos-de-pesquisa"
-        search_query: "membros projetos de pesquisa"
-        ranking_criterion: "Peso diferenciado para Coordenador (abriu o projeto) vs. Colaborador"
+        ranking_criterion: "Histórico completo de projetos de pesquisa coordenados e integrados na carreira"
       - slug: "bolsistas-de-iniciacao-cientifica"
-        search_query: "iniciacao cientifica"
-        ranking_criterion: "Volume histórico de bolsas e vagas de IC (PIBIC/PIBITI/Voluntário) abertas pelo docente"
+        ranking_criterion: "Todas as bolsas/cotas de Iniciação Científica abertas e orientadas pelo docente"
+      - slug: "bolsas-de-apoio"
+        ranking_criterion: "Bolsas de apoio técnico e acadêmico vinculadas a projetos/unidades"
       - slug: "grupos-de-pesquisa"
-        search_query: "grupos de pesquisa"
-        ranking_criterion: "Liderança de bases e laboratórios certificados na UFRN"
+        ranking_criterion: "Bases e grupos de pesquisa coordenados pelo docente na UFRN"
       - slug: "pesquisadores"
-        search_query: "pesquisadores"
-        ranking_criterion: "Indicadores consolidados de produção intelectual na carreira"
+        ranking_criterion: "Vínculo formal de pesquisa na universidade"
+      - slug: "indicadores-de-pesquisa"
+        ranking_criterion: "Série histórica de produções científicas e tecnológicas por docente"
 
-  # 4. EXPANSÃO DO RANKING: EXTENSÃO, AÇÕES SOCIAIS & BOLSAS DE EXTENSÃO ABERTAS
+  # 5. EXTENSÃO, ATIVIDADES SOCIAIS & PRODUTOS GERADOS
   extensao_projetos_e_bolsas:
-    description: "Validação prática na sociedade: ações, cursos, produtos e bolsas de extensão abertas"
+    description: "Validação social das aulas: atividades, cursos, eventos, bolsas e produtos de extensão"
     datasets:
-      - slug: "acoes-de-extensao"
-        search_query: "acoes de extensao"
-        ranking_criterion: "Total de projetos, programas, cursos e bolsas de extensão abertos na carreira"
+      - slug: "atividades-de-extensao"
+        ranking_criterion: "Histórico de projetos, programas, cursos e eventos de extensão abertos pelo docente"
       - slug: "produtos-de-extensao"
-        search_query: "produtos de extensao"
-        ranking_criterion: "Entregas concretas produzidas a partir das atividades extensionistas"
+        ranking_criterion: "Produtos concretos gerados pelas ações extensionistas"
 
-  # 5. EXPANSÃO DO RANKING: CANAIS DE COMUNICAÇÃO ATIVOS
+  # 6. CANAIS DE COMUNICAÇÃO ATIVOS (FASE 2 — ENRIQUECIMENTO EXTERNO)
   canais_comunicacao:
     description: "Presença pública ativa que estende e valida o conhecimento do docente fora da sala"
     sources:
       - platform: "SIGAA_PUBLICO"
         url_pattern: "https://sigaa.ufrn.br/sigaa/public/docente/portal.jsf?siape={siape}"
       - platform: "GITHUB"
-        signals: ["public_repos", "code_and_class_materials", "activity_consistency"]
       - platform: "YOUTUBE"
-        signals: ["recorded_lectures", "science_communication_videos"]
       - platform: "LINKEDIN"
-        signals: ["active_academic_career_profile"]
       - platform: "OPENALEX_ORCID"
-        signals: ["career_works_count", "citations", "open_access_publications"]

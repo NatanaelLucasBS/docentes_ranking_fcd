@@ -12,27 +12,36 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 -- 1. DIMENSÃO UNIDADE ACADÊMICA (Centros, Departamentos, Unidades Especializadas)
 CREATE TABLE IF NOT EXISTS dim_unidade (
     id_unidade          INTEGER PRIMARY KEY,
-    sigla_centro        VARCHAR(20) NOT NULL,   -- Ex: CCET, CT, CCS, CCHLA, CCSA, IMD, CERES
+    sigla_unidade       VARCHAR(40),
     nome_unidade        VARCHAR(255) NOT NULL,  -- Ex: Departamento de Informática e Matemática Aplicada
-    tipo_unidade        VARCHAR(40) NOT NULL    -- CENTRO | DEPARTAMENTO | UNIDADE_ESPECIALIZADA
+    sigla_centro        VARCHAR(20) NOT NULL,   -- Ex: CCET, CT, CCS, CCHLA, CCSA, IMD, CERES
+    nome_centro         VARCHAR(255) NOT NULL,
+    tipo_unidade        VARCHAR(60) NOT NULL,   -- CENTRO | DEPARTAMENTO | UNIDADE_ESPECIALIZADA
+    municipio           VARCHAR(80)
 );
 
 -- 2. DIMENSÃO DOCENTE & CARREIRA (Base Pessoas — dados.ufrn.br/dataset/docentes)
 CREATE TABLE IF NOT EXISTS dim_docente (
-    id_servidor         BIGINT PRIMARY KEY,     -- Chave mestra oficial em dados.ufrn.br
-    siape               VARCHAR(20) UNIQUE,
-    nome_completo       VARCHAR(255) NOT NULL,
-    nome_busca          VARCHAR(255) NOT NULL,  -- Normalizado sem acentos p/ consulta no Ranking
-    formacao            VARCHAR(80),            -- DOUTORADO | MESTRADO | ESPECIALIZACAO | GRADUACAO
-    regime_trabalho     VARCHAR(20) NOT NULL,   -- DE | 40H | 20H
-    classe_funcional    VARCHAR(80),            -- Ex: Titular, Associado, Adjunto, Assistente
-    vinculo_ativo       BOOLEAN NOT NULL DEFAULT TRUE,
-    elegivel_ranking    BOOLEAN NOT NULL DEFAULT TRUE,
-    data_admissao       DATE,
-    anos_carreira_ufrn  NUMERIC(5,2),           -- Tempo acumulado de carreira na instituição
-    id_unidade          INTEGER REFERENCES dim_unidade(id_unidade),
-    url_portal_sigaa    TEXT,
-    atualizado_em       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    id_servidor               BIGINT PRIMARY KEY,     -- Chave mestra oficial em dados.ufrn.br
+    siape                     VARCHAR(20) UNIQUE,
+    siapes_vinculados         VARCHAR(80),            -- Consolida duplo vínculo SIAPE da mesma pessoa
+    nome_completo             VARCHAR(255) NOT NULL,
+    nome_busca                VARCHAR(255) NOT NULL,  -- Normalizado sem acentos p/ consulta no Ranking
+    sexo                      VARCHAR(4),
+    formacao                  VARCHAR(80),            -- DOUTORADO | MESTRADO | ESPECIALIZACAO | GRADUACAO
+    regime_trabalho           VARCHAR(20) NOT NULL,   -- DE | 40H | 20H
+    vinculo                   VARCHAR(80),
+    categoria                 VARCHAR(100),
+    classe_funcional          VARCHAR(80),            -- Ex: Titular, Associado, Adjunto, Assistente
+    docente_quadro_permanente BOOLEAN NOT NULL DEFAULT TRUE,
+    vinculo_ativo             BOOLEAN NOT NULL DEFAULT TRUE,
+    elegivel_ranking          BOOLEAN NOT NULL DEFAULT TRUE,
+    data_admissao             DATE,
+    anos_carreira_ufrn        NUMERIC(5,2),           -- Tempo acumulado de carreira na instituição
+    id_unidade                INTEGER REFERENCES dim_unidade(id_unidade),
+    url_portal_sigaa          TEXT,
+    metodo_unificacao_id      VARCHAR(40),
+    atualizado_em             TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_docente_nome_trgm ON dim_docente USING GIN (nome_busca gin_trgm_ops);
@@ -53,7 +62,7 @@ CREATE TABLE IF NOT EXISTS fato_avaliacao_semestre (
     UNIQUE (id_servidor, ano, periodo)
 );
 
--- 4. FATO HISTÓRICO DE ENSINO NA CARREIRA (Turmas, carga horária e rendimento)
+-- 4. FATO HISTÓRICO DE ENSINO NA CARREIRA (Turmas, carga horária e diversidade de componentes)
 CREATE TABLE IF NOT EXISTS fato_ensino_semestre (
     id_ensino                   BIGSERIAL PRIMARY KEY,
     id_servidor                 BIGINT NOT NULL REFERENCES dim_docente(id_servidor),
@@ -61,9 +70,9 @@ CREATE TABLE IF NOT EXISTS fato_ensino_semestre (
     periodo                     SMALLINT NOT NULL,
     qtd_turmas_graduacao        INTEGER NOT NULL DEFAULT 0,
     qtd_turmas_pos              INTEGER NOT NULL DEFAULT 0,
-    carga_horaria_total         INTEGER NOT NULL DEFAULT 0,
-    componentes_lecionados      JSONB DEFAULT '[]'::jsonb,
-    indice_rendimento_relativo  NUMERIC(6,3),   -- Taxa de aprovação comparada à média histórica da disciplina
+    qtd_turmas_outros           INTEGER NOT NULL DEFAULT 0,
+    carga_horaria_dedicada      INTEGER NOT NULL DEFAULT 0,
+    qtd_componentes_distintos   INTEGER NOT NULL DEFAULT 0,
     UNIQUE (id_servidor, ano, periodo)
 );
 
@@ -91,10 +100,11 @@ CREATE INDEX IF NOT EXISTS idx_proj_bolsa_servidor ON fato_projeto_bolsa_carreir
 CREATE TABLE IF NOT EXISTS fato_orientacao_carreira (
     id_orientacao       BIGSERIAL PRIMARY KEY,
     id_servidor         BIGINT NOT NULL REFERENCES dim_docente(id_servidor),
-    nivel_orientacao    VARCHAR(30) NOT NULL,   -- INICIACAO_CIENTIFICA | MONITORIA | TCC | MESTRADO | DOUTORADO
-    titulo_trabalho     TEXT,
+    nivel_orientacao    VARCHAR(30) NOT NULL,   -- INICIACAO_CIENTIFICA | TCC_GRADUACAO | ESPECIALIZACAO | MESTRADO | DOUTORADO
     modalidade_bolsa    VARCHAR(60),
-    ano                 SMALLINT NOT NULL
+    bolsa_remunerada    BOOLEAN NOT NULL DEFAULT FALSE,
+    ano                 SMALLINT NOT NULL,
+    qtd_orientacoes     INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE INDEX IF NOT EXISTS idx_orientacao_servidor ON fato_orientacao_carreira (id_servidor, nivel_orientacao);
