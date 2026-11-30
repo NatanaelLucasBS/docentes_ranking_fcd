@@ -1,0 +1,32 @@
+# ==============================================================================
+# TEMPLATE PÚBLICO NEUTRO — Configuração de Metodologia do Ranking
+# Copie este arquivo para `config/methodology.private.yaml` (ignorado no Git)
+# para calibrar os pesos e faixas reais do grupo durante o desenvolvimento.
+# ==============================================================================
+
+version: "0.2.0-template"
+visibility_mode: "private" # Mudar para "public" na Etapa (d)
+career_scope: "FULL_HISTORICAL_SERIES"
+
+eligibility:
+  min_evaluated_classes_career: 0
+
+weights_by_regime:
+  DE_OR_40H:
+    avaliacao_aulas: 0.00
+    validacao_projetos_e_bolsas_pesquisa: 0.00
+    validacao_ensino_monitoria_orientacoes: 0.00
+    validacao_projetos_e_bolsas_extensao: 0.00
+    canais_comunicacao_ativos: 0.00
+  REGIME_20H:
+    avaliacao_aulas: 0.00
+    validacao_projetos_e_bolsas_pesquisa: 0.00
+    validacao_ensino_monitoria_orientacoes: 0.00
+    validacao_projetos_e_bolsas_extensao: 0.00
+    canais_comunicacao_ativos: 0.00
+
+star_bands:
+  five_stars_min: 0.0
+  four_stars_min: 0.0
+  three_stars_min: 0.0
+  two_stars_min: 0.0

@@ -1,0 +1,41 @@
+# ==============================================================================
+# GOVERNANÇA DE REGRAS DE NEGÓCIO DO PROJETO (CONFIDENCIALIDADE EM DEV)
+# Regra do Professor: "no desenvolvimento evitem compartilhar a metodologia de
+# vocês, para ganharmos em variedade."
+# ==============================================================================
+config/methodology.private.yaml
+docs/private/
+MAPEAMENTO_PROJETO.md
+Mapeamento_Ranking_Docentes_UFRN.docx
+Mapeamento_Ranking_Docentes_UFRN.pdf
+
+# Camadas de dados locais (Bronze, Silver e Gold)
+data/bronze/*
+!data/bronze/.gitkeep
+data/silver/*
+!data/silver/.gitkeep
+data/gold/*
+!data/gold/.gitkeep
+
+# Variáveis de ambiente e credenciais de APIs (GitHub, YouTube, Banco)
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node / Next.js PWA
+node_modules/
+.next/
+out/
+dist/
+
+# Sistema / IDE
+.DS_Store
+*.swp
