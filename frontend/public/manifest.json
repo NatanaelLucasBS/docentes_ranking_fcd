@@ -1,0 +1,9 @@
+{
+  "name": "Ranking dos Docentes UFRN",
+  "short_name": "Ranking UFRN",
+  "description": "Plataforma analítica de ranqueamento multidimensional da carreira docente na UFRN",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#1d4ed8"
+}

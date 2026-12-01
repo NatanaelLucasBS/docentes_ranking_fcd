@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ranking dos Docentes UFRN — Análise de Carreira</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">UFRN</div>
+        <div>
+          <div class="brand-title">Ranking dos Docentes UFRN</div>
+          <div class="brand-sub">Análise Histórica de Carreira • Projetos, Bolsas Abertas, Aulas &amp; Canais Ativos</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="nav-btn active" data-view="ranking">Ranking de Docentes</button>
+        <button class="nav-btn" data-view="centros">Ranking por Centros</button>
+        <button class="nav-btn" data-view="comparar">Comparador (<span id="cmp-count">0</span>)</button>
+        <button class="nav-btn" data-view="metodologia">Metodologia</button>
+        <button class="theme-btn" id="btn-theme" title="Alternar tema claro/escuro">Tema</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Summary -->
+    <section class="kpi-grid" id="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-label">Docentes Ranqueados</div>
+        <div class="kpi-val" id="kpi-docentes">--</div>
+        <div class="kpi-hint" id="kpi-ciclo">Carreira histórica na UFRN</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Projetos Abertos na Carreira</div>
+        <div class="kpi-val" id="kpi-projetos">--</div>
+        <div class="kpi-hint">Ensino, Pesquisa &amp; Extensão</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Bolsas Remuneradas Geradas</div>
+        <div class="kpi-val" id="kpi-bolsas">--</div>
+        <div class="kpi-hint">Monitoria, Iniciação Científica &amp; PROEX</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Canais Ativos Verificados</div>
+        <div class="kpi-val" id="kpi-canais">--</div>
+        <div class="kpi-hint">SIGAA, Lattes, ORCID, YouTube, GitHub...</div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: RANKING PRINCIPAL -->
+    <section id="view-ranking">
+      <div class="dim-strip" id="dim-strip">
+        <button class="dim-pill active" data-dim="geral">Ranking Geral da Carreira</button>
+        <button class="dim-pill" data-dim="avaliacao">Avaliação em Sala</button>
+        <button class="dim-pill" data-dim="pesquisa">Pesquisa &amp; Bolsas IC</button>
+        <button class="dim-pill" data-dim="ensino">Ensino, Monitoria &amp; Orientações</button>
+        <button class="dim-pill" data-dim="extensao">Extensão &amp; Bolsas Sociais</button>
+        <button class="dim-pill" data-dim="canais">Canais de Comunicação Ativos</button>
+      </div>
+
+      <div class="filter-bar">
+        <input id="f-search" type="search" class="input-ctrl" placeholder="Buscar docente por nome, SIAPE ou departamento..." />
+        <select id="f-centro" class="select-ctrl"><option value="">Todos os Centros</option></select>
+        <select id="f-unidade" class="select-ctrl"><option value="">Todas as Unidades</option></select>
+        <select id="f-regime" class="select-ctrl"><option value="">Todos os Regimes</option></select>
+        <select id="f-stars" class="select-ctrl">
+          <option value="">Todas as Estrelas</option>
+          <option value="5.0">5.0 ★ (Excelência Máxima)</option>
+          <option value="4.5">≥ 4.5 ★ (Excelência)</option>
+          <option value="4.0">≥ 4.0 ★ (Alto Destaque)</option>
+          <option value="3.0">≥ 3.0 ★ (Consolidado)</option>
+        </select>
+        <button id="btn-reset" class="btn-secondary">Limpar</button>
+      </div>
+
+      <!-- Top 3 Podium -->
+      <div id="podium-section" class="podium-grid"></div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;font-size:0.83rem;color:var(--text-muted);">
+        <span id="results-info">Carregando ranking...</span>
+        <span>Clique em um docente para abrir o <strong>Dossiê Completo de Carreira</strong></span>
+      </div>
+
+      <div id="ranking-list" class="ranking-list"></div>
+
+      <div class="pagination">
+        <button id="btn-prev" class="btn-secondary">&larr; Anterior</button>
+        <span id="page-info" style="font-size:0.85rem;font-weight:600;">Página 1</span>
+        <button id="btn-next" class="btn-secondary">Próxima &rarr;</button>
+      </div>
+    </section>
+
+    <!-- VIEW 2: RANKING POR CENTROS -->
+    <section id="view-centros" style="display:none;margin-bottom:3rem;">
+      <div class="panel-card">
+        <h2 style="font-size:1.15rem;margin-bottom:0.3rem;">Desempenho Agregado por Centros Acadêmicos e Escolas da UFRN</h2>
+        <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:1rem;">
+          Comparativo institucional consolidando toda a carreira dos docentes elegíveis lotados em cada Centro.
+        </p>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="centros-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Centro</th>
+                <th>Docentes</th>
+                <th>Score Médio</th>
+                <th>Maior Score</th>
+                <th>Excelência (≥4.5★)</th>
+                <th>Projetos Abertos</th>
+                <th>Bolsas Geradas</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: COMPARADOR DE CARREIRAS -->
+    <section id="view-comparar" style="display:none;margin-bottom:3rem;">
+      <div class="panel-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.6rem;margin-bottom:1rem;">
+          <div>
+            <h2 style="font-size:1.15rem;">Comparador Analítico de Carreiras no Ranking</h2>
+            <p style="font-size:0.82rem;color:var(--text-muted);">Selecione até 4 docentes na lista do Ranking usando a caixa "Comparar".</p>
+          </div>
+          <button id="btn-clear-cmp" class="btn-secondary">Limpar Seleção</button>
+        </div>
+        <div id="compare-content"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: METODOLOGIA -->
+    <section id="view-metodologia" style="display:none;margin-bottom:3rem;">
+      <div class="panel-card" id="metodologia-content"></div>
+    </section>
+  </main>
+
+  <!-- Floating Compare Tray -->
+  <div class="compare-bar" id="compare-tray">
+    <span style="font-size:0.84rem;font-weight:700;" id="tray-text">0 selecionados</span>
+    <button class="btn-primary" id="btn-go-compare">Comparar Carreiras</button>
+  </div>
+
+  <!-- Modal Dossiê Completo de Carreira Docente -->
+  <div class="modal-backdrop" id="dossier-modal">
+    <div class="modal-box" id="dossier-body"></div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

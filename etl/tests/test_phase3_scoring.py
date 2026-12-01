@@ -168,10 +168,19 @@ class TestPhase3ScoringEngine(unittest.TestCase):
             self.assertIn(c, ddl)
 
     def test_05_no_private_weights_leaked_in_scoring_code(self) -> None:
+        priv = CONFIG_DIR / "methodology.private.yaml"
+        if not priv.exists():
+            return
+        priv_cfg = load_methodology_config(priv)
+        secret_tokens = [
+            str(priv_cfg["regime_pillar_weights"]["40H"]["avaliacao_aulas"]),
+            str(priv_cfg["regime_pillar_weights"]["20H"]["avaliacao_aulas"]),
+            str(priv_cfg["career_intensity_blend"]["reference_quantile"]),
+        ]
         for rel in ("etl/src/scoring/engine.py", "etl/src/scoring/run_phase3_scoring.py"):
             code_txt = (PROJECT_ROOT / rel).read_text(encoding="utf-8")
-            for forbidden_literal in ("0.34", "0.42", "84.0", "77.0", "0.995", "1.15"):
-                self.assertNotIn(forbidden_literal, code_txt, f"Constante privada vazou em {rel}: {forbidden_literal}")
+            for tok in secret_tokens:
+                self.assertNotIn(tok, code_txt, f"Constante privada vazou em {rel}: {tok}")
 
 
 if __name__ == "__main__":

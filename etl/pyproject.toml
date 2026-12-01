@@ -1,15 +1,16 @@
 [project]
 name = "ufrn-docentes-etl"
-version = "0.2.0"
-description = "Pipeline Medallion (Bronze -> Silver -> Gold) e Motor de Score para o Ranking dos Docentes UFRN"
+version = "1.0.0"
+description = "Pipeline Medallion (Bronze -> Silver -> Gold), Motor de Score, Banco Star Schema e Web App do Ranking dos Docentes UFRN"
 requires-python = ">=3.11"
 dependencies = [
     "pyyaml>=6.0.1",
 ]
 
 [project.optional-dependencies]
-db = [
-    "psycopg[binary]>=3.2.0",
+colab = [
+    "pandas>=2.0.0",
+    "matplotlib>=3.8.0",
 ]
 dev = [
     "ruff>=0.5.0",
