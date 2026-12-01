@@ -9,7 +9,7 @@
 | Trabalho acadêmico | Ranking dos Docentes UFRN |
 | Integrantes | Pedro Davi, Natanael Lucas e Cleiton Mizael |
 
-Cleiton Mizael monta a apresentação com base no [roteiro de 14 slides e na divisão das falas](./docs/GUIA_SLIDES_APRESENTACAO.md).
+Cleiton Mizael monta a apresentação com base no [roteiro de até 10 slides, demonstração ao vivo e divisão das falas](./docs/GUIA_SLIDES_APRESENTACAO.md).
 
 Plataforma de **ranqueamento multidimensional e análise histórica da carreira docente** na **Universidade Federal do Rio Grande do Norte (UFRN)**, construída a partir das bases abertas oficiais do **[dados.ufrn.br](https://dados.ufrn.br/)** cruzadas com canais de comunicação ativos (GitHub, YouTube, LinkedIn, ORCID/OpenAlex e Portal Público SIGAA).
 
@@ -119,7 +119,7 @@ docentes/
 │   └── 03_Aplicacao_Web_Ranking_Colab.ipynb        # Mesma Aplicação Web rodando dentro do Google Colab
 ├── docs/
 │   ├── DOSSIE_TECNICO_COMPLETO_PROJETO.md  # Dossiê técnico unificado de todas as fases p/ auditoria
-│   ├── GUIA_SLIDES_APRESENTACAO.md         # Roteiro completo de 14 slides p/ apresentação da banca
+│   ├── GUIA_SLIDES_APRESENTACAO.md         # Roteiro de até 10 slides + demo ao vivo
 │   ├── architecture/                       # ADR-001, Auditoria e Mapeamentos das Fases 1 a 4
 │   └── private/                            # [GITIGNORED EM DEV] Memorial matemático e pesos privados
 ├── .env.example                            # Variáveis de ambiente e flag METHODOLOGY_VISIBILITY
