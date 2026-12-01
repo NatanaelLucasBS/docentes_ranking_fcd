@@ -11,12 +11,27 @@ configuração (`config/methodology.private.yaml` em produção/dev local, ou
 from __future__ import annotations
 
 import math
+import os
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+
+def resolve_methodology_path() -> Path:
+    root = Path(__file__).resolve().parents[3]
+    configured = os.environ.get("METHODOLOGY_CONFIG_PATH", "").strip()
+    return root / (configured or "config/methodology.private.yaml")
+
+
+def load_ranking_methodology() -> dict[str, Any]:
+    config = load_methodology_config(resolve_methodology_path())
+    version = str(config.get("version", "")).strip()
+    if not version or version.endswith("-template") or not config.get("cycle_code"):
+        raise ValueError("A metodologia do ranking requer versão e ciclo finais.")
+    return config
 
 
 @dataclass(frozen=True)

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,7 +20,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT / "etl" / "src"))
 
-from extract.ckan_ufrn_client import UFRNCkanExtractor  # noqa: E402
+from extract.ckan_ufrn_client import CKAN_API_BASE, UFRNCkanExtractor  # noqa: E402
 
 
 def cmd_discover(extractor: UFRNCkanExtractor, bronze_dir: Path) -> None:
@@ -86,6 +87,8 @@ def cmd_download(extractor: UFRNCkanExtractor, config_path: Path, bronze_dir: Pa
             try:
                 cached_res = snapshot_map.get(slug)
                 entries = extractor.download_package_csvs(slug, resources_override=cached_res)
+                if not entries:
+                    raise RuntimeError("O pacote não contém recursos CSV.")
                 for e in entries:
                     e["dimension"] = dim_name
                 all_entries.extend(entries)
@@ -111,7 +114,7 @@ def cmd_download(extractor: UFRNCkanExtractor, config_path: Path, bronze_dir: Pa
         )
     print(f"[Fase 1] Manifesto Bronze consolidado em {manifest_path} ({len(all_entries)} arquivos).")
     if errors:
-        print(f"[Fase 1] Pacotes com erro ({len(errors)}): {[e['slug'] for e in errors]}")
+        raise SystemExit(f"[Fase 1] Pacotes com erro ({len(errors)}): {[e['slug'] for e in errors]}")
 
 
 def main() -> None:
@@ -122,7 +125,9 @@ def main() -> None:
 
     bronze_dir = PROJECT_ROOT / "data" / "bronze"
     config_path = PROJECT_ROOT / "config" / "ufrn_datasets.yaml"
-    extractor = UFRNCkanExtractor(bronze_dir=bronze_dir)
+    extractor = UFRNCkanExtractor(
+        bronze_dir=bronze_dir, base_api_url=os.environ.get("UFRN_CKAN_BASE_URL", CKAN_API_BASE)
+    )
 
     if args.discover:
         cmd_discover(extractor, bronze_dir)

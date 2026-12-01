@@ -10,7 +10,6 @@ privado em `docs/private/MEMORIAL_METODOLOGIA_ETAPA_B.md`.
 from __future__ import annotations
 
 import json
-import os
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -19,25 +18,18 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common.io_utils import CONFIG_DIR, GOLD_DIR, PROJECT_ROOT, read_utf8_csv, sha256_file, write_utf8_csv  # noqa: E402
-from scoring.engine import CareerRankingEngine, load_methodology_config  # noqa: E402
-
-
-def resolve_methodology_path() -> Path:
-    env_rel = os.environ.get("METHODOLOGY_CONFIG_PATH", "").strip()
-    if env_rel:
-        p = Path(env_rel)
-        return p if p.is_absolute() else (PROJECT_ROOT / p)
-    priv = CONFIG_DIR / "methodology.private.yaml"
-    return priv if priv.exists() else (CONFIG_DIR / "methodology.example.yaml")
+from common.io_utils import GOLD_DIR, PROJECT_ROOT, read_utf8_csv, sha256_file, write_utf8_csv  # noqa: E402
+from scoring.engine import CareerRankingEngine, load_ranking_methodology, resolve_methodology_path  # noqa: E402
 
 
 def main() -> None:
     cfg_path = resolve_methodology_path()
-    cfg = load_methodology_config(cfg_path)
+    cfg = load_ranking_methodology()
 
     curated_all = read_utf8_csv(GOLD_DIR / "gold_base_curada_docentes.csv")
     eligible_rows = [r for r in curated_all if str(r.get("elegivel_ranking")).lower() == "true"]
+    if not eligible_rows:
+        raise ValueError("A base Gold não contém docentes elegíveis para o ranking.")
 
     engine = CareerRankingEngine(cfg)
     score_map = engine.score_cohort(eligible_rows)
@@ -49,6 +41,7 @@ def main() -> None:
             score_map[int(r["id_servidor"])].score_final_ranking,
             int(r["total_projetos_abertos_carreira"]) + int(r["total_bolsas_remuneradas_carreira"]),
             int(r["total_discentes_avaliadores"]),
+            -int(r["id_servidor"]),
         ),
         reverse=True,
     )
@@ -123,7 +116,7 @@ def main() -> None:
             "mean": round(statistics.mean(final_scores), 2),
             "p90": round( sorted(final_scores)[int(0.90 * len(final_scores))], 2 ),
             "max": round(max(final_scores), 2),
-            "stdev": round(statistics.stdev(final_scores), 2),
+            "stdev": round(statistics.pstdev(final_scores), 2),
         },
         "stars_distribution": {str(k): star_dist[k] for k in sorted(star_dist.keys(), reverse=True)},
         "bands_distribution": dict(band_dist.most_common()),
@@ -147,6 +140,10 @@ def main() -> None:
         "> **Documento Privado em Desenvolvimento (`RN01`):** Pronto para abertura integral na página pública do sistema na Fase 5 (`Etapa d`).",
         "",
         f"- **Ciclo Calculado:** `{cycle_code}` | **Versão:** `{cfg.get('version')}` | **Docentes Ranqueados:** `{len(ranking_output_rows)}`",
+        "",
+        "## Justificativa da proposta",
+        "",
+        *(f"- {note}" for note in cfg.get("justification", [])),
         "",
         "## 1. Distribuição Estatística Empírica Alcançada na UFRN",
         "",

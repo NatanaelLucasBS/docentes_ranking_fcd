@@ -171,6 +171,8 @@ def main() -> None:
 
     # 2. Portais Públicos SIGAA (HTML bruto parseado em JSONL)
     sigaa_jsonl = BRONZE_CHANNELS_DIR / "sigaa_portais_docentes_raw.jsonl"
+    sigaa_sampled = set()
+    sigaa_reachable = set()
     if sigaa_jsonl.exists():
         with open(sigaa_jsonl, "r", encoding="utf-8") as fh:
             for line in fh:
@@ -183,6 +185,10 @@ def main() -> None:
                 sid = int(rec["id_servidor"])
                 if sid not in by_sid:
                     continue
+                sigaa_sampled.add(sid)
+                if not rec.get("page_reachable"):
+                    continue
+                sigaa_reachable.add(sid)
 
                 raw_ext_urls = rec.get("extracted_external_urls") or []
                 ext_urls: list[str] = []
@@ -309,6 +315,15 @@ def main() -> None:
     write_utf8_csv(out_csv, fieldnames, rows_sorted)
 
     plat_counts = Counter(r["plataforma"] for r in rows_sorted)
+    manifest = {
+        "docentes_no_recorte": len(docentes),
+        "docentes_consultados_sigaa": len(sigaa_sampled),
+        "portais_sigaa_alcancaveis": len(sigaa_reachable),
+        "canais_identificados_por_plataforma": dict(plat_counts),
+    }
+    (SILVER_DIR / "manifest_silver_channels.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     print(f"[Fase 2 -> Silver] {len(rows_sorted)} canais verificados salvos em {out_csv}")
     print("  -> Distribuição por plataforma:", dict(plat_counts.most_common()))
 

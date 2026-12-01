@@ -12,6 +12,7 @@ e gera os relatórios analíticos tabulares (CSV) e executivo (Markdown) em `dat
 
 from __future__ import annotations
 
+import json
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -29,6 +30,8 @@ def main() -> None:
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     rows = read_utf8_csv(GOLD_DIR / "gold_base_curada_docentes.csv")
     canais = read_utf8_csv(GOLD_DIR / "gold_canais_docentes.csv")
+    manifest = GOLD_DIR / "manifest_gold.json"
+    coverage = json.loads(manifest.read_text(encoding="utf-8")).get("channel_coverage") if manifest.is_file() else None
 
     # 1. Relatório por Centro Acadêmico
     by_center: dict[str, list[dict[str, str]]] = defaultdict(list)
@@ -163,9 +166,20 @@ def main() -> None:
     md.extend(
         [
             "",
-            "## 3. Cobertura de Canais de Comunicação Ativos Verificados",
+            "## 3. Cobertura dos canais identificados",
             "",
-            "| Plataforma | Docentes Verificados | Cobertura (%) |",
+            "Os resultados mostram vínculos identificados nas fontes consultadas. A cobertura depende da plataforma e do pareamento dos perfis.",
+            "",
+            *(
+                [
+                    f"O SIGAA foi consultado para {coverage['docentes_consultados_sigaa']} dos "
+                    f"{coverage['docentes_no_recorte']} docentes. "
+                    f"A coleta alcançou {coverage['portais_sigaa_alcancaveis']} portais.",
+                    "",
+                ]
+                if coverage else []
+            ),
+            "| Plataforma | Docentes com canal identificado | Cobertura (%) |",
             "|:---|---:|---:|",
         ]
     )

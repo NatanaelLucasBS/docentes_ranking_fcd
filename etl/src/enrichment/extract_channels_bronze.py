@@ -60,7 +60,6 @@ class PublicChannelsBronzeExtractor:
         self.out_dir = out_dir
         self.out_dir.mkdir(parents=True, exist_ok=True)
         self._ssl_default = ssl.create_default_context()
-        self._ssl_unverified = ssl._create_unverified_context()
 
     def fetch_bytes(self, url: str, timeout: int = 25, extra_headers: dict[str, str] | None = None) -> tuple[int, bytes]:
         headers = {"User-Agent": USER_AGENT, "Accept": "*/*", "Accept-Encoding": "gzip"}
@@ -82,11 +81,6 @@ class PublicChannelsBronzeExtractor:
                 return _read_resp(resp)
         except urllib.error.HTTPError as he:
             return he.code, he.read() if he.fp else b""
-        except urllib.error.URLError as exc:
-            if isinstance(exc.reason, ssl.SSLError):
-                with urllib.request.urlopen(req, timeout=timeout, context=self._ssl_unverified) as resp:
-                    return _read_resp(resp)
-            raise
 
     def fetch_json(self, url: str, timeout: int = 30) -> dict[str, Any]:
         status, raw = self.fetch_bytes(url, timeout=timeout, extra_headers={"Accept": "application/json"})
@@ -207,7 +201,7 @@ class PublicChannelsBronzeExtractor:
                     "sigaa.ufrn.br",
                     port=443,
                     timeout=10,
-                    context=self._ssl_unverified,
+                    context=self._ssl_default,
                 )
                 tls_local.conn = conn
             return conn

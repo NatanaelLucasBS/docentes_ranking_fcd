@@ -17,6 +17,7 @@ import json
 import sqlite3
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.io_utils import GOLD_DIR, PROJECT_ROOT, SILVER_DIR, parse_float, parse_int, read_utf8_csv  # noqa: E402
@@ -27,8 +28,16 @@ VIEW_SQL_FILE = PROJECT_ROOT / "database" / "views" / "vw_ranking_carreira_docen
 
 
 def build_sqlite_star_schema(db_path: Path = DEFAULT_SQLITE_PATH) -> dict[str, int]:
-    """Popula integralmente o banco Star Schema SQLite executando os DDLs oficiais de `database/`."""
+    """Publica o SQLite depois de concluir a carga e validar a integridade."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".ranking-", dir=db_path.parent) as temp:
+        candidate = Path(temp) / db_path.name
+        counts = _populate_sqlite_star_schema(candidate)
+        candidate.replace(db_path)
+        return counts
+
+
+def _populate_sqlite_star_schema(db_path: Path) -> dict[str, int]:
     ddl_script = (
         SCHEMA_SQL_FILE.read_text(encoding="utf-8")
         + "\n"
@@ -44,6 +53,9 @@ def build_sqlite_star_schema(db_path: Path = DEFAULT_SQLITE_PATH) -> dict[str, i
     orientacoes = read_utf8_csv(SILVER_DIR / "silver_fato_orientacoes_carreira.csv")
     canais = read_utf8_csv(GOLD_DIR / "gold_canais_docentes.csv")
     scores = read_utf8_csv(GOLD_DIR / "gold_ranking_docentes_score.csv")
+    cycles = {(row["codigo_ciclo"], row["versao_metodologia"]) for row in scores}
+    if len(cycles) != 1 or any(version.endswith("-template") for _, version in cycles):
+        raise ValueError("A carga requer scores de um único ciclo com metodologia final.")
 
     valid_unit_ids = {int(u["id_unidade"]) for u in unidades}
 
@@ -281,6 +293,10 @@ def build_sqlite_star_schema(db_path: Path = DEFAULT_SQLITE_PATH) -> dict[str, i
             t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]  # noqa: S608
             for t in tables
         }
+        if counts["vw_ranking_carreira_docente"] != len(scores):
+            raise ValueError("O banco final não contém todos os docentes pontuados na base Gold.")
+        if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise ValueError("O banco final falhou na verificação de integridade.")
         return counts
     finally:
         conn.close()

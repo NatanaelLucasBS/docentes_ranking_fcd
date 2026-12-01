@@ -12,6 +12,7 @@ Verifica:
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import unittest
 from pathlib import Path
@@ -38,6 +39,8 @@ class TestPhase2MedallionGoldAndReports(unittest.TestCase):
             p = Path(item["path"])
             self.assertTrue(p.exists(), f"Arquivo Bronze de canal ausente: {p}")
             self.assertGreater(p.stat().st_size, 100)
+            self.assertEqual(p.stat().st_size, item["size_bytes"])
+            self.assertEqual(hashlib.sha256(p.read_bytes()).hexdigest(), item["sha256"])
 
     def test_02_silver_channels_uniqueness_and_sql_compatibility(self) -> None:
         doc_ids = {r["id_servidor"] for r in read_csv(SILVER_DIR / "silver_dim_docentes.csv")}
@@ -46,6 +49,11 @@ class TestPhase2MedallionGoldAndReports(unittest.TestCase):
 
         pairs = [(r["id_servidor"], r["plataforma"]) for r in ch_rows]
         self.assertEqual(len(pairs), len(set(pairs)), "Par (id_servidor, plataforma) duplicado em Silver Canais")
+        manifest = json.loads((SILVER_DIR / "manifest_silver_channels.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(doc_ids), manifest["docentes_no_recorte"])
+        self.assertEqual(sum(platform == "SIGAA" for _, platform in pairs), manifest["portais_sigaa_alcancaveis"])
+        self.assertLessEqual(manifest["portais_sigaa_alcancaveis"], manifest["docentes_consultados_sigaa"])
+        self.assertLessEqual(manifest["docentes_consultados_sigaa"], len(doc_ids))
 
         for r in ch_rows:
             self.assertIn(r["id_servidor"], doc_ids)

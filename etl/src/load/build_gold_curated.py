@@ -180,6 +180,7 @@ def main() -> None:
     dict_md.write_text("\n".join(dict_lines) + "\n", encoding="utf-8")
 
     elegiveis = sum(1 for g in gold_rows if g["elegivel_ranking"])
+    channels_manifest = SILVER_DIR / "manifest_silver_channels.json"
     manifest = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "layer": "GOLD_CURATED_CAREER_BASE",
@@ -188,6 +189,7 @@ def main() -> None:
         "em_consolidacao_inicial": len(gold_rows) - elegiveis,
         "total_columns": len(fieldnames),
         "total_verified_channels": len(canais_rows),
+        "channel_coverage": json.loads(channels_manifest.read_text(encoding="utf-8")) if channels_manifest.is_file() else None,
         "artifacts": [
             {"file": gold_csv.name, "size_bytes": gold_csv.stat().st_size, "sha256": sha256_file(gold_csv)},
             {

@@ -20,12 +20,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from common.io_utils import CONFIG_DIR, GOLD_DIR, PROJECT_ROOT, read_utf8_csv  # noqa: E402
-from scoring.engine import CareerRankingEngine, load_methodology_config  # noqa: E402
+from scoring.engine import CareerRankingEngine, load_methodology_config, resolve_methodology_path  # noqa: E402
 
 
 class TestPhase3ScoringEngine(unittest.TestCase):
     def setUp(self) -> None:
-        priv = CONFIG_DIR / "methodology.private.yaml"
+        priv = resolve_methodology_path()
         self.cfg_path = priv if priv.exists() else (CONFIG_DIR / "methodology.example.yaml")
         self.cfg = load_methodology_config(self.cfg_path)
 
@@ -57,6 +57,8 @@ class TestPhase3ScoringEngine(unittest.TestCase):
 
     def test_02_monotonicity_projects_and_scholarships_elevate_score(self) -> None:
         """Mais bolsas e projetos abertos na carreira nunca reduzem (e elevam) o score."""
+        if self.cfg_path == CONFIG_DIR / "methodology.example.yaml":
+            self.skipTest("A metodologia final é necessária para validar os pesos.")
         engine = CareerRankingEngine(self.cfg)
         base_doc = {
             "id_servidor": 1,
@@ -105,15 +107,14 @@ class TestPhase3ScoringEngine(unittest.TestCase):
         anchor_ref["bolsas_ic_remuneradas_abertas"] = 30
 
         scored = engine.score_cohort([base_doc, active_doc, anchor_ref])
-        if self.cfg_path.name == "methodology.private.yaml":
-            self.assertGreater(scored[2].score_pesquisa_bolsas, scored[1].score_pesquisa_bolsas)
-            self.assertGreater(scored[2].score_ensino_monitoria, scored[1].score_ensino_monitoria)
-            self.assertGreater(scored[2].score_extensao_bolsas, scored[1].score_extensao_bolsas)
-            self.assertGreater(scored[2].score_final_ranking, scored[1].score_final_ranking)
+        self.assertGreater(scored[2].score_pesquisa_bolsas, scored[1].score_pesquisa_bolsas)
+        self.assertGreater(scored[2].score_ensino_monitoria, scored[1].score_ensino_monitoria)
+        self.assertGreater(scored[2].score_extensao_bolsas, scored[1].score_extensao_bolsas)
+        self.assertGreater(scored[2].score_final_ranking, scored[1].score_final_ranking)
 
     def test_03_shrinkage_protects_against_tiny_sample_inflation(self) -> None:
-        if self.cfg_path.name != "methodology.private.yaml":
-            return
+        if self.cfg_path == CONFIG_DIR / "methodology.example.yaml":
+            self.skipTest("A metodologia final é necessária para validar a suavização.")
         engine = CareerRankingEngine(self.cfg)
         common = {
             "sigla_centro": "CT",
@@ -168,9 +169,9 @@ class TestPhase3ScoringEngine(unittest.TestCase):
             self.assertIn(c, ddl)
 
     def test_05_no_private_weights_leaked_in_scoring_code(self) -> None:
-        priv = CONFIG_DIR / "methodology.private.yaml"
+        priv = resolve_methodology_path()
         if not priv.exists():
-            return
+            self.skipTest("A metodologia final é necessária para comparar os parâmetros.")
         priv_cfg = load_methodology_config(priv)
         secret_tokens = [
             str(priv_cfg["regime_pillar_weights"]["40H"]["avaliacao_aulas"]),

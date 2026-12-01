@@ -11,7 +11,6 @@ import hashlib
 import json
 import ssl
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -29,9 +28,7 @@ class UFRNCkanExtractor:
         self.bronze_dir = bronze_dir
         self.base_api_url = base_api_url.rstrip("/")
         self.bronze_dir.mkdir(parents=True, exist_ok=True)
-        # Contexto TLS padrão com fallback caso cadeia ICP-Brasil/RNP falhe localmente
         self._ssl_default = ssl.create_default_context()
-        self._ssl_unverified = ssl._create_unverified_context()
 
     def _open_url(self, url: str, timeout: int = 60):
         # Corrige eventuais espaços em URLs do portal CKAN da UFRN
@@ -39,12 +36,7 @@ class UFRNCkanExtractor:
         safe_path = urllib.parse.quote(urllib.parse.unquote(parsed.path), safe="/:@&+$,;=-._~")
         safe_url = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, safe_path, parsed.query, parsed.fragment))
         req = urllib.request.Request(safe_url, headers={"User-Agent": USER_AGENT})
-        try:
-            return urllib.request.urlopen(req, timeout=timeout, context=self._ssl_default)
-        except urllib.error.URLError as exc:
-            if isinstance(exc.reason, ssl.SSLError):
-                return urllib.request.urlopen(req, timeout=timeout, context=self._ssl_unverified)
-            raise
+        return urllib.request.urlopen(req, timeout=timeout, context=self._ssl_default)
 
     def _get_json(self, endpoint: str, params: dict[str, Any] | None = None) -> Any:
         query = f"?{urllib.parse.urlencode(params)}" if params else ""

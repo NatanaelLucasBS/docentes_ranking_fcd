@@ -13,13 +13,16 @@ import json
 import os
 import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+from yaml import YAMLError
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "etl" / "src"))
-from common.io_utils import CONFIG_DIR, GOLD_DIR, norm_text  # noqa: E402
-from scoring.engine import load_methodology_config  # noqa: E402
+from common.io_utils import GOLD_DIR, norm_text  # noqa: E402
+from scoring.engine import load_ranking_methodology  # noqa: E402
 
 DIMENSION_SORT_COLUMNS = {
     "geral": "score_final_ranking",
@@ -41,7 +44,7 @@ class RankingRepository:
                 f"Banco Star Schema não encontrado em {self.db_path}. "
                 "Execute `python3 etl/src/load/load_star_schema_db.py` primeiro."
             )
-        conn = sqlite3.connect(self.db_path)
+        conn = sqlite3.connect(self.db_path.resolve().as_uri() + "?mode=ro", uri=True)
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -58,7 +61,7 @@ class RankingRepository:
 
     def get_overview_summary(self) -> dict[str, Any]:
         visibility = os.environ.get("METHODOLOGY_VISIBILITY", "private").strip().lower()
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             summary = dict(
                 conn.execute(
                     """
@@ -93,7 +96,7 @@ class RankingRepository:
         return summary
 
     def get_filter_options(self) -> dict[str, Any]:
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             centros = [
                 dict(r)
                 for r in conn.execute(
@@ -144,7 +147,6 @@ class RankingRepository:
         sort_col = DIMENSION_SORT_COLUMNS.get(dimension.lower(), "score_final_ranking")
         page = max(1, page)
         page_size = min(100, max(1, page_size))
-        offset = (page - 1) * page_size
 
         where_clauses = ["1=1"]
         params: list[Any] = []
@@ -173,18 +175,21 @@ class RankingRepository:
 
         where_sql = " AND ".join(where_clauses)
 
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             total = conn.execute(
                 f"SELECT COUNT(*) FROM vw_ranking_carreira_docente WHERE {where_sql}",  # noqa: S608
                 params,
             ).fetchone()[0]
+            total_pages = max(1, (total + page_size - 1) // page_size)
+            page = min(page, total_pages)
+            offset = (page - 1) * page_size
 
             rows = conn.execute(
                 f"""
                 SELECT *
                 FROM vw_ranking_carreira_docente
                 WHERE {where_sql}
-                ORDER BY {sort_col} DESC, score_final_ranking DESC, total_bolsas_geradas_carreira DESC
+                ORDER BY {sort_col} DESC, posicao_geral ASC, id_servidor ASC
                 LIMIT ? OFFSET ?
                 """,  # noqa: S608
                 [*params, page_size, offset],
@@ -219,12 +224,12 @@ class RankingRepository:
             "page": page,
             "page_size": page_size,
             "total": total,
-            "total_pages": max(1, (total + page_size - 1) // page_size),
+            "total_pages": total_pages,
             "items": items,
         }
 
     def get_docente_dossier(self, id_servidor: int) -> dict[str, Any] | None:
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             row = conn.execute(
                 "SELECT * FROM vw_ranking_carreira_docente WHERE id_servidor = ?",
                 (id_servidor,),
@@ -359,7 +364,7 @@ class RankingRepository:
         return profile
 
     def get_centers_ranking(self) -> list[dict[str, Any]]:
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             rows = conn.execute(
                 """
                 SELECT
@@ -408,7 +413,7 @@ class RankingRepository:
                 {
                     "key": "pesquisa",
                     "title": "Pesquisa, Grupos & Bolsas de IC",
-                    "description": "Validação científica das aulas pelo total acumulado e intensidade anual de projetos coordenados, grupos liderados, bolsas de IC abertas e produção.",
+                    "description": "Projetos, grupos de pesquisa, iniciação científica e produção acadêmica registrada.",
                 },
                 {
                     "key": "ensino",
@@ -418,24 +423,65 @@ class RankingRepository:
                 {
                     "key": "extensao",
                     "title": "Extensão & Bolsas Sociais",
-                    "description": "Validação social das aulas por projetos, cursos e eventos aprovados na PROEX, bolsas de extensão geradas e alcance comunitário.",
+                    "description": "Ações de extensão, bolsas, participação discente e público atendido.",
                 },
                 {
                     "key": "canais",
-                    "title": "Canais de Comunicação Ativos",
-                    "description": "Presença pública ativa que amplia o acesso ao conhecimento docente (SIGAA Público, Lattes, ORCID, OpenAlex, GitHub, YouTube, LinkedIn, Scholar).",
+                    "title": "Canais de comunicação",
+                    "description": "Presença pública identificada em fontes como SIGAA, Lattes, ORCID e OpenAlex.",
                 },
             ],
         }
-        if visibility == "public":
-            priv = CONFIG_DIR / "methodology.private.yaml"
-            cfg_path = priv if priv.exists() else (CONFIG_DIR / "methodology.example.yaml")
-            base_info["public_parameters"] = load_methodology_config(cfg_path)
-            base_info["notice"] = "Metodologia pública auditável liberada para consulta integral."
-        else:
-            base_info["public_parameters"] = None
-            base_info["notice"] = (
-                "Modo de desenvolvimento ativo (METHODOLOGY_VISIBILITY=private): os coeficientes exatos "
-                "permanecem reservados ao grupo até a apresentação final, conforme diretriz da disciplina."
-            )
+        base_info["public_parameters"] = None
+        base_info["notice"] = "Os parâmetros serão publicados na apresentação do projeto."
+        if visibility != "public":
+            return base_info
+
+        base_info["notice"] = "Metodologia indisponível para a base atual."
+        try:
+            config = load_ranking_methodology()
+            with closing(self._connect()) as conn:
+                cycle = conn.execute(
+                    "SELECT DISTINCT codigo_ciclo, versao_metodologia FROM vw_ranking_carreira_docente"
+                ).fetchall()
+        except (FileNotFoundError, ValueError, YAMLError, sqlite3.Error):
+            return base_info
+        if len(cycle) != 1 or tuple(cycle[0]) != (str(config["cycle_code"]), str(config["version"])):
+            return base_info
+
+        base_info["public_parameters"] = {key: value for key, value in config.items() if key != "visibility_mode"}
+        base_info["notice"] = f"Ciclo {config['cycle_code']} · versão {config['version']}"
+        base_info["scoring_steps"] = [
+            (
+                "Recorte. Entram docentes com pelo menos duas turmas avaliadas, ou docentes do quadro permanente "
+                "com uma turma avaliada ou duas turmas registradas."
+            ),
+            (
+                "Avaliação. Combina as médias históricas de atuação e postura e aplica o desconto de dispersão "
+                "configurado. A nota é aproximada da média do centro com peso n/(n+m), em que n é o número de "
+                "avaliadores e m é o parâmetro de suavização. Centros com menos de cinco docentes com avaliação "
+                "válida usam a média geral. Na ausência de avaliação individual, usa-se 85% da média de "
+                "referência. Se toda a base carece de avaliações, a referência é 8,5. A configuração define os "
+                "pesos da nota ajustada, em escala de 0 a 100, e do percentil no centro."
+            ),
+            (
+                "Ensino, pesquisa e extensão. Os registros recebem pesos por indicador. Para a pontuação bruta P "
+                "e o tempo de carreira Y, usa-se uma combinação de log(1+P) e log(1+P/Y), com um piso para Y. "
+                "Em cada dimensão, o índice positivo I recebe a nota 100 × min(1, I/Q)^κ, em que Q é o quantil "
+                "dos índices positivos. A transformação considera o tempo de carreira e reduz o efeito de extremos."
+            ),
+            "Canais. Cada plataforma identificada contribui uma vez até o limite de 100 pontos. Scholar e ResearchGate compartilham um peso.",
+            (
+                "Nota geral. Soma das dimensões pelos pesos configurados para o regime de trabalho. Quando "
+                "habilitado, o bônus é concedido se duas ou três dimensões de atividade atingem o piso. "
+                "A nota vai de 0 a 100 e é arredondada a duas casas. A primeira faixa cujo mínimo a nota alcança "
+                "define as estrelas."
+            ),
+            "Desempate geral. Maior soma de projetos e bolsas, seguido pelo número de avaliadores e pelo menor identificador institucional.",
+        ]
+        base_info["limitations"] = (
+            "A pontuação reflete o recorte disponível e depende dos pesos escolhidos pelo grupo. "
+            "Cobertura histórica desigual, avaliações ausentes e diferenças de oportunidade entre regimes "
+            "afetam a comparação. A identificação de canais depende da cobertura das plataformas."
+        )
         return base_info

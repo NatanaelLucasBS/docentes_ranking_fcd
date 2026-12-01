@@ -7,7 +7,10 @@ ou dentro de uma célula do Google Colab (`serve_kernel_port_as_window` / `ifram
 from __future__ import annotations
 
 import json
+import logging
+import math
 import mimetypes
+import sqlite3
 import urllib.parse
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -31,17 +34,16 @@ def create_request_handler(repo: RankingRepository, static_dir: Path = FRONTEND_
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.wfile.write(body)
 
         def _serve_static(self, rel_path: str) -> None:
-            clean_rel = rel_path.lstrip("/") or "index.html"
-            target = (static_dir / clean_rel).resolve()
-            if not str(target).startswith(str(static_dir.resolve())) or not target.is_file():
-                target = static_dir / "index.html"
-            if not target.is_file():
-                self._send_json({"error": "Frontend index.html não encontrado"}, HTTPStatus.NOT_FOUND)
+            root = static_dir.resolve()
+            target = (root / (rel_path.lstrip("/") or "index.html")).resolve()
+            if not target.is_relative_to(root) or not target.is_file():
+                self._send_json({"error": "Arquivo não encontrado"}, HTTPStatus.NOT_FOUND)
                 return
 
             content = target.read_bytes()
@@ -78,15 +80,25 @@ def create_request_handler(repo: RankingRepository, static_dir: Path = FRONTEND_
                 if path == "/api/v1/ranking":
                     uid_str = _param("id_unidade")
                     stars_str = _param("min_stars")
+                    try:
+                        unidade = int(uid_str) if uid_str.isdigit() else None
+                        min_stars = float(stars_str) if stars_str else None
+                        if min_stars is not None and not math.isfinite(min_stars):
+                            raise ValueError("min_stars inválido")
+                        page = int(_param("page", "1"))
+                        page_size = int(_param("page_size", "25"))
+                    except ValueError:
+                        self._send_json({"error": "Parâmetros de consulta inválidos."}, HTTPStatus.BAD_REQUEST)
+                        return
                     data = repo.query_ranking(
                         dimension=_param("dimension", "geral"),
                         q=_param("q", ""),
                         centro=_param("centro", ""),
-                        id_unidade=int(uid_str) if uid_str.isdigit() else None,
+                        id_unidade=unidade,
                         regime=_param("regime", ""),
-                        min_stars=float(stars_str) if stars_str else None,
-                        page=int(_param("page", "1") or 1),
-                        page_size=int(_param("page_size", "25") or 25),
+                        min_stars=min_stars,
+                        page=page,
+                        page_size=page_size,
                     )
                     self._send_json(data)
                     return
@@ -122,8 +134,11 @@ def create_request_handler(repo: RankingRepository, static_dir: Path = FRONTEND_
                     return
 
                 self._serve_static(parsed.path)
-            except Exception as exc:
-                self._send_json({"error": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
+            except (FileNotFoundError, sqlite3.OperationalError):
+                self._send_json({"error": "Base do ranking indisponível."}, HTTPStatus.SERVICE_UNAVAILABLE)
+            except Exception:
+                logging.getLogger(__name__).exception("Falha ao atender solicitação do ranking")
+                self._send_json({"error": "Erro interno do servidor."}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     return RankingHTTPHandler
 
