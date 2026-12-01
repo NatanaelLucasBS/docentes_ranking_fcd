@@ -44,7 +44,7 @@ class RankingRepository:
                 f"Banco Star Schema não encontrado em {self.db_path}. "
                 "Execute `python3 etl/src/load/load_star_schema_db.py` primeiro."
             )
-        conn = sqlite3.connect(self.db_path.resolve().as_uri() + "?mode=ro", uri=True)
+        conn = sqlite3.connect(f"file:{self.db_path.resolve().as_posix()}?mode=ro", uri=True)
         conn.row_factory = sqlite3.Row
         return conn
 

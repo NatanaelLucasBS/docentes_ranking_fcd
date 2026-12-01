@@ -313,9 +313,21 @@ async function openDossier(idServidor) {
       <div class="panel-card">
         <h3 style="font-size:0.92rem;margin-bottom:0.4rem;">Perfil Multidimensional vs. Média do ${escapeHtml(d.sigla_centro)}</h3>
         ${radarSvg}
-        <div style="font-size:0.75rem;color:var(--text-muted);text-align:center;">
+        <div style="font-size:0.75rem;color:var(--text-muted);text-align:center;margin-bottom:0.7rem;">
           Azul: Docente • Tracejado: Média do ${escapeHtml(d.sigla_centro)} (${fmtScore(cc.media_final)} pts)
         </div>
+        <table class="data-table" style="font-size:0.78rem;">
+          <thead>
+            <tr><th>Dimensão</th><th>Docente</th><th>Média ${escapeHtml(d.sigla_centro)}</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Avaliação em Sala</td><td><strong>${fmtScore(d.score_avaliacao_aulas)}</strong></td><td>${fmtScore(cc.media_avaliacao)}</td></tr>
+            <tr><td>Pesquisa &amp; Bolsas IC</td><td><strong>${fmtScore(d.score_pesquisa_bolsas)}</strong></td><td>${fmtScore(cc.media_pesquisa)}</td></tr>
+            <tr><td>Ensino &amp; Monitoria</td><td><strong>${fmtScore(d.score_ensino_monitoria)}</strong></td><td>${fmtScore(cc.media_ensino)}</td></tr>
+            <tr><td>Extensão &amp; Bolsas</td><td><strong>${fmtScore(d.score_extensao_bolsas)}</strong></td><td>${fmtScore(cc.media_extensao)}</td></tr>
+            <tr><td>Canais Ativos</td><td><strong>${fmtScore(d.score_canais_ativos)}</strong></td><td>${fmtScore(cc.media_canais)}</td></tr>
+          </tbody>
+        </table>
       </div>
 
       <div class="panel-card">
