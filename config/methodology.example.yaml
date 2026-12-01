@@ -1,32 +1,109 @@
 # ==============================================================================
-# TEMPLATE PÚBLICO NEUTRO — Configuração de Metodologia do Ranking
-# Copie este arquivo para `config/methodology.private.yaml` (ignorado no Git)
-# para calibrar os pesos e faixas reais do grupo durante o desenvolvimento.
+# TEMPLATE PÚBLICO NEUTRO — Esquema Declarativo da Metodologia (Etapa b)
+# Seguro para versionamento em desenvolvimento (RN01: valores zerados/neutros).
+# Copie para `config/methodology.private.yaml` para calibrar os parâmetros reais.
 # ==============================================================================
 
-version: "0.2.0-template"
-visibility_mode: "private" # Mudar para "public" na Etapa (d)
-career_scope: "FULL_HISTORICAL_SERIES"
+version: "0.0.0-template"
+cycle_code: "2026.2"
+visibility_mode: "private"
 
-eligibility:
-  min_evaluated_classes_career: 0
+classroom_evaluation:
+  prior_evaluators_m: 1
+  atuacao_weight: 0.50
+  postura_weight: 0.50
+  dispersion_penalty_gamma: 0.00
+  dispersion_free_allowance: 1.50
+  absolute_score_share: 1.00
+  center_percentile_share: 0.00
 
-weights_by_regime:
-  DE_OR_40H:
-    avaliacao_aulas: 0.00
-    validacao_projetos_e_bolsas_pesquisa: 0.00
-    validacao_ensino_monitoria_orientacoes: 0.00
-    validacao_projetos_e_bolsas_extensao: 0.00
-    canais_comunicacao_ativos: 0.00
-  REGIME_20H:
-    avaliacao_aulas: 0.00
-    validacao_projetos_e_bolsas_pesquisa: 0.00
-    validacao_ensino_monitoria_orientacoes: 0.00
-    validacao_projetos_e_bolsas_extensao: 0.00
-    canais_comunicacao_ativos: 0.00
+career_intensity_blend:
+  cumulative_log_share: 0.50
+  annualized_log_share: 0.50
+  reference_quantile: 0.98
+  curve_exponent_kappa: 1.00
+  min_effective_years: 1.0
 
-star_bands:
-  five_stars_min: 0.0
-  four_stars_min: 0.0
-  three_stars_min: 0.0
-  two_stars_min: 0.0
+dimension_point_weights:
+  ensino_monitoria:
+    turma_graduacao: 0.0
+    turma_pos: 0.0
+    projeto_ensino_aberto: 0.0
+    bolsa_monitoria_aberta: 0.0
+    orientacao_tcc: 0.0
+    orientacao_especializacao: 0.0
+    orientacao_mestrado: 0.0
+    orientacao_doutorado: 0.0
+  pesquisa_bolsas:
+    projeto_pesquisa_coordenado: 0.0
+    projeto_pesquisa_colaborado: 0.0
+    grupo_pesquisa_liderado: 0.0
+    bolsa_ic_remunerada_aberta: 0.0
+    plano_ic_voluntario_aberto: 0.0
+    artigo_qualis_a: 0.0
+    livro_ou_capitulo: 0.0
+    patente_ou_software: 0.0
+    obra_openalex_log_factor: 0.0
+  extensao_bolsas:
+    acao_extensao_coordenada: 0.0
+    bolsa_extensao_aberta: 0.0
+    discente_voluntario_extensao: 0.0
+    publico_atendido_log_factor: 0.0
+  canais_ativos:
+    SIGAA: 0.0
+    LATTES: 0.0
+    ORCID: 0.0
+    OPENALEX: 0.0
+    PORTAL_ACADEMICO: 0.0
+    YOUTUBE: 0.0
+    GITHUB: 0.0
+    LINKEDIN: 0.0
+    SCHOLAR_OR_RG: 0.0
+
+regime_pillar_weights:
+  DE:
+    avaliacao_aulas: 0.20
+    pesquisa_bolsas: 0.20
+    ensino_monitoria: 0.20
+    extensao_bolsas: 0.20
+    canais_ativos: 0.20
+  40H:
+    avaliacao_aulas: 0.20
+    pesquisa_bolsas: 0.20
+    ensino_monitoria: 0.20
+    extensao_bolsas: 0.20
+    canais_ativos: 0.20
+  20H:
+    avaliacao_aulas: 0.20
+    pesquisa_bolsas: 0.20
+    ensino_monitoria: 0.20
+    extensao_bolsas: 0.20
+    canais_ativos: 0.20
+
+career_consistency_bonus:
+  enabled: false
+  pillar_min_threshold: 0.0
+  two_pillars_bonus: 0.0
+  three_pillars_bonus: 0.0
+
+star_classification:
+  bands:
+    - min_score: 80.0
+      stars: 5.0
+      label: "FAIXA_5"
+    - min_score: 60.0
+      stars: 4.0
+      label: "FAIXA_4"
+    - min_score: 40.0
+      stars: 3.0
+      label: "FAIXA_3"
+    - min_score: 20.0
+      stars: 2.0
+      label: "FAIXA_2"
+    - min_score: 0.0
+      stars: 1.0
+      label: "FAIXA_1"
+
+badges:
+  pillar_excellence_min: 100.0
+  min_evaluators_for_teaching_badge: 9999

@@ -134,9 +134,9 @@ docentes/
 - Coleta e verificação de **10.476 canais públicos ativos** em 10 plataformas (`SIGAA`, `OPENALEX`, `LATTES`, `ORCID`, `PORTAL_ACADEMICO`, `YOUTUBE`, `GITHUB`, `RESEARCHGATE`, `SCHOLAR` e `LINKEDIN`) seguindo o fluxo `Bronze → Silver`;
 - Consolidação da **Base Curada Final (`data/gold/gold_base_curada_docentes.csv`)** com `2.860` docentes × `67` variáveis de carreira (`2.669` elegíveis ao Ranking Principal) e geração dos `5` relatórios analíticos oficiais da **Etapa (a)** em `data/gold/relatorios/` — validada por `5/5` testes automatizados em [`etl/tests/test_phase2_gold.py`](./etl/tests/test_phase2_gold.py) e documentada em [`docs/architecture/FASE-02-mapeamento-execucao.md`](./docs/architecture/FASE-02-mapeamento-execucao.md).
 
-### Fase 3 — Motor do Score, Faixas e Classificação por Estrelas (`Etapa b`)
-- Calibração privada e justificativa estatística da fórmula de pontuação (combinando Avaliação em Sala + Validação Prática por Projetos e Bolsas Abertas em Ensino, Pesquisa e Extensão + Canais Ativos);
-- Definição das faixas de nota, conversão em **Estrelas (`1★` a `5★`)** e geração de selos analíticos de carreira.
+### Fase 3 — Motor do Score, Faixas e Classificação por Estrelas (`Etapa b`) *(Concluída)*
+- Implementação declarativa do motor parametrizado em [`etl/src/scoring/engine.py`](./etl/src/scoring/engine.py) e [`etl/src/scoring/run_phase3_scoring.py`](./etl/src/scoring/run_phase3_scoring.py), mantendo os parâmetros reais isolados em `config/methodology.private.yaml` e o memorial matemático completo em `docs/private/` durante o desenvolvimento (`RN01`);
+- Pontuação calculada e calibrada sobre os **2.669 docentes elegíveis da UFRN** em `data/gold/gold_ranking_docentes_score.csv` (5 sub-scores por dimensão, bônus de consistência, faixas qualitativas, **Estrelas `1★–5★`**, posições Geral/Centro/Unidade e selos de carreira), validada por `5/5` testes de invariantes matemáticos em [`etl/tests/test_phase3_scoring.py`](./etl/tests/test_phase3_scoring.py) — detalhes em [`docs/architecture/FASE-03-mapeamento-execucao.md`](./docs/architecture/FASE-03-mapeamento-execucao.md).
 
 ### Fase 4 — Banco de Dados Final & Sistema Web/Mobile do Ranking (`Etapas c & d`)
 - Carga completa no PostgreSQL seguindo o modelo Estrela (`database/`);
