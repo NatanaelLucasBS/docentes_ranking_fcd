@@ -18,97 +18,27 @@ Regras de Negócio Garantidas:
 
 from __future__ import annotations
 
-import csv
 import json
-import math
-import unicodedata
+import sys
 from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-BRONZE_DIR = PROJECT_ROOT / "data" / "bronze"
-SILVER_DIR = PROJECT_ROOT / "data" / "silver"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from common.io_utils import (  # noqa: E402
+    BRONZE_DIR,
+    SILVER_DIR,
+    iter_semicolon_csv as iter_csv_rows,
+    norm_text,
+    parse_date_iso,
+    parse_float,
+    parse_int,
+    parse_year,
+    write_utf8_csv as write_csv,
+)
+
 REFERENCE_DATE = date(2026, 11, 30)
-
-
-def norm_text(val: str | None) -> str:
-    """Remove acentos, caracteres de controle e espaços extras, convertendo para UPPERCASE."""
-    if not val:
-        return ""
-    cleaned = unicodedata.normalize("NFKD", val).encode("ascii", "ignore").decode("ascii")
-    return " ".join(cleaned.upper().split())
-
-
-def parse_int(val: str | None, default: int = 0) -> int:
-    if not val:
-        return default
-    s = val.strip().replace(",", ".")
-    if not s or s.lower() == "null":
-        return default
-    try:
-        return int(float(s))
-    except ValueError:
-        return default
-
-
-def parse_float(val: str | None, default: float | None = None) -> float | None:
-    if not val:
-        return default
-    s = val.strip().replace(",", ".")
-    if not s or s.lower() in {"null", "nan", "none"}:
-        return default
-    try:
-        num = float(s)
-        return num if math.isfinite(num) else default
-    except ValueError:
-        return default
-
-
-def parse_year(val: str | None) -> int | None:
-    if not val:
-        return None
-    s = val.strip()
-    if len(s) >= 4 and s[:4].isdigit():
-        y = int(s[:4])
-        if 1960 <= y <= 2035:
-            return y
-    val_i = parse_int(s, -1)
-    if 1960 <= val_i <= 2035:
-        return val_i
-    return None
-
-
-def parse_date_iso(val: str | None) -> str:
-    if not val:
-        return ""
-    s = val.strip()[:10].replace("/", "-")
-    if len(s) == 10 and s[:4].isdigit() and 1950 <= int(s[:4]) <= 2035:
-        return s
-    return ""
-
-
-def iter_csv_rows(path: Path, delimiter: str = ";") -> Iterator[dict[str, str]]:
-    """Leitor tolerante a BOM UTF-8, bytes inválidos pontuais e NUL esporádicos do SIGAA."""
-    raw = path.read_bytes()
-    if b"\x00" in raw:
-        raw = raw.replace(b"\x00", b"")
-    try:
-        text = raw.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        text = raw.decode("utf-8-sig", errors="replace")
-    reader = csv.DictReader(text.splitlines(), delimiter=delimiter)
-    for row in reader:
-        yield row
-
-
-def write_csv(path: Path, fieldnames: list[str], rows: list[dict[str, Any]]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(rows)
 
 
 def normalize_regime(raw_jornada: str) -> str:
@@ -677,14 +607,7 @@ def main() -> None:
     print("[Fase 1 -> Silver] 5/6 Consolidando Projetos e Bolsas abertas (Monitoria, Pesquisa/IC, Extensão)...", flush=True)
     projetos_bolsas_rows: list[dict[str, Any]] = []
 
-    # 5A. Pré-conta produtos de extensão por id_atividade
-    produtos_por_ativ: Counter = Counter()
-    for r in iter_csv_rows(BRONZE_DIR / "produtos-de-extensao" / "produtos-extensao.csv"):
-        aid = parse_int(r.get("id_atividade"), -1)
-        if aid > 0:
-            produtos_por_ativ[aid] += max(1, parse_int(r.get("tiragem"), 1) if not r.get("tipo_produto") else 1)
-
-    # 5B. Pré-conta bolsas de IC abertas por (id_servidor_orientador, id_projeto_pesquisa) e totais de IC por docente
+    # 5A. Pré-conta bolsas de IC abertas por (id_servidor_orientador, id_projeto_pesquisa) e totais de IC por docente
     ic_por_projeto: dict[tuple[int, int], dict[str, int]] = defaultdict(lambda: {"remuneradas": 0, "voluntarias": 0})
     ic_orientacoes_rows: list[dict[str, Any]] = []
     seen_ic_keys: set[tuple[int, int, str, int]] = set()

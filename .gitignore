@@ -4,12 +4,10 @@
 # vocês, para ganharmos em variedade."
 # ==============================================================================
 config/methodology.private.yaml
-docs/private/
-MAPEAMENTO_PROJETO.md
-Mapeamento_Ranking_Docentes_UFRN.docx
-Mapeamento_Ranking_Docentes_UFRN.pdf
+docs/private/*
+!docs/private/.gitkeep
 
-# Camadas de dados locais (Bronze, Silver e Gold)
+# Camadas de dados locais (Bronze, Silver e Gold — Medallion)
 data/bronze/*
 !data/bronze/.gitkeep
 data/silver/*
@@ -17,7 +15,7 @@ data/silver/*
 data/gold/*
 !data/gold/.gitkeep
 
-# Variáveis de ambiente e credenciais de APIs (GitHub, YouTube, Banco)
+# Variáveis de ambiente e credenciais
 .env
 .env.local
 .env.*.local
@@ -25,6 +23,7 @@ data/gold/*
 # Python
 __pycache__/
 *.py[cod]
+*.egg-info/
 .venv/
 venv/
 .pytest_cache/

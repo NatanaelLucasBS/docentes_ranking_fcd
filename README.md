@@ -130,10 +130,9 @@ docentes/
 - Coleta automatizada de toda a série histórica via API CKAN (`19` pacotes oficiais, `99` arquivos CSV, `~366,7 MB` auditados em `data/bronze/manifest_bronze.json`);
 - Unificação determinística dos **2.860 docentes únicos ativos da UFRN** por `id_servidor` e `siape` na camada `data/silver/` (`36.187` projetos abertos válidos, `46.166` bolsas remuneradas geradas, `42.440` avaliações semestrais e `50.066` registros de orientação), validada por `6/6` testes automatizados em [`etl/tests/test_phase1_silver.py`](./etl/tests/test_phase1_silver.py) — detalhes em [`docs/architecture/FASE-01-mapeamento-execucao.md`](./docs/architecture/FASE-01-mapeamento-execucao.md).
 
-### Fase 2 — Cruzamento de Canais Ativos, Base Curada Gold & Relatórios (`Etapa a — Parte 2`)
-- Mapeamento dos canais públicos ativos de comunicação docente (Portal SIGAA, GitHub, YouTube, LinkedIn, OpenAlex/ORCID);
-- Consolidação da **Base Curada Final** (`data/gold/`) acumulando toda a carreira do docente na UFRN;
-- Emissão dos relatórios analíticos da base curada (`etl/reports/`).
+### Fase 2 — Cruzamento de Canais Ativos, Base Curada Gold & Relatórios (`Etapa a — Parte 2`) *(Concluída)*
+- Coleta e verificação de **10.476 canais públicos ativos** em 10 plataformas (`SIGAA`, `OPENALEX`, `LATTES`, `ORCID`, `PORTAL_ACADEMICO`, `YOUTUBE`, `GITHUB`, `RESEARCHGATE`, `SCHOLAR` e `LINKEDIN`) seguindo o fluxo `Bronze → Silver`;
+- Consolidação da **Base Curada Final (`data/gold/gold_base_curada_docentes.csv`)** com `2.860` docentes × `67` variáveis de carreira (`2.669` elegíveis ao Ranking Principal) e geração dos `5` relatórios analíticos oficiais da **Etapa (a)** em `data/gold/relatorios/` — validada por `5/5` testes automatizados em [`etl/tests/test_phase2_gold.py`](./etl/tests/test_phase2_gold.py) e documentada em [`docs/architecture/FASE-02-mapeamento-execucao.md`](./docs/architecture/FASE-02-mapeamento-execucao.md).
 
 ### Fase 3 — Motor do Score, Faixas e Classificação por Estrelas (`Etapa b`)
 - Calibração privada e justificativa estatística da fórmula de pontuação (combinando Avaliação em Sala + Validação Prática por Projetos e Bolsas Abertas em Ensino, Pesquisa e Extensão + Canais Ativos);
