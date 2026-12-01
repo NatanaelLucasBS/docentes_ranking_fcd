@@ -13,29 +13,16 @@ const state = {
   compareIds: [],
 };
 
-const BADGE_LABELS = {
-  EXCELENCIA_EM_SALA: "Excelência em Sala",
-  REFERENCIA_PESQUISA_E_BOLSAS_IC: "Líder Pesquisa & IC",
-  DESTAQUE_ENSINO_MONITORIA_ORIENTACAO: "Destaque Monitoria & Orientação",
-  IMPACTO_EXTENSAO_E_BOLSAS_SOCIAIS: "Impacto Extensão & Bolsas",
-  EDUCADOR_CANAIS_ABERTOS: "Canais Abertos Ativos",
-  TRIADE_UNIVERSITARIA_COMPLETA: "Tríade Completa (Ens•Pesq•Ext)",
-};
-
 function fmtInt(n) {
   return Number(n || 0).toLocaleString("pt-BR");
 }
 
 function fmtScore(n) {
-  return Number(n || 0).toFixed(2).replace(".", ",");
+  return n == null ? "—" : Number(n).toFixed(2).replace(".", ",");
 }
 
-function renderStars(starsVal) {
-  const v = Number(starsVal || 1);
-  const full = Math.floor(v);
-  const half = v - full >= 0.5 ? 1 : 0;
-  const empty = Math.max(0, 5 - full - half);
-  return "★".repeat(full) + (half ? "⯪" : "") + "☆".repeat(empty) + ` ${v.toFixed(1)}`;
+function renderStars(value) {
+  return value == null ? "Sem classificação" : `${Number(value).toLocaleString("pt-BR")} de 5 estrelas`;
 }
 
 function escapeHtml(s) {
@@ -47,50 +34,59 @@ function escapeHtml(s) {
 }
 
 async function fetchJson(url) {
-  const resp = await fetch(url);
-  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const resp = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  if (!resp.ok) {
+    throw new Error(resp.status === 503
+      ? "Base do ranking indisponível."
+      : "Falha ao consultar o servidor. Tente novamente.");
+  }
   return resp.json();
 }
 
-/* Inicialização */
 async function initApp() {
-  bindEvents();
-  const [health, filters] = await Promise.all([
-    fetchJson("/api/v1/health"),
-    fetchJson("/api/v1/filters"),
-  ]);
+  const status = document.getElementById("results-info");
+  status.textContent = "Carregando ranking…";
+  document.getElementById("btn-retry").hidden = true;
+  try {
+    const [health, filters] = await Promise.all([
+      fetchJson("/api/v1/health"),
+      fetchJson("/api/v1/filters"),
+    ]);
 
-  document.getElementById("kpi-docentes").textContent = fmtInt(health.total_docentes_ranqueados);
-  document.getElementById("kpi-ciclo").textContent = `Ciclo ${health.codigo_ciclo} • de ${fmtInt(health.total_docentes_ativos_ufrn)} ativos`;
-  document.getElementById("kpi-projetos").textContent = fmtInt(health.total_projetos_carreira);
-  document.getElementById("kpi-bolsas").textContent = fmtInt(health.total_bolsas_carreira);
-  document.getElementById("kpi-canais").textContent = fmtInt(health.total_canais_verificados);
+    document.getElementById("kpi-docentes").textContent = fmtInt(health.total_docentes_ranqueados);
+    document.getElementById("kpi-ciclo").textContent = health.codigo_ciclo ? `Ciclo ${health.codigo_ciclo}` : "";
+    document.getElementById("kpi-projetos").textContent = fmtInt(health.total_projetos_carreira);
+    document.getElementById("kpi-bolsas").textContent = fmtInt(health.total_bolsas_carreira);
+    document.getElementById("kpi-canais").textContent = fmtInt(health.total_canais_verificados);
+    document.getElementById("kpi-strip").hidden = false;
 
-  const selCentro = document.getElementById("f-centro");
-  filters.centros.forEach((c) => {
-    const opt = document.createElement("option");
-    opt.value = c.sigla_centro;
-    opt.textContent = `${c.sigla_centro} (${c.qtd_docentes})`;
-    selCentro.appendChild(opt);
-  });
+    const center = document.getElementById("f-centro");
+    const regime = document.getElementById("f-regime");
+    center.options.length = 1;
+    regime.options.length = 1;
+    filters.centros.forEach((c) => center.add(new Option(c.sigla_centro, c.sigla_centro)));
+    filters.regimes.forEach((r) => regime.add(new Option(r.regime_trabalho, r.regime_trabalho)));
+    center.value = state.centro;
+    regime.value = state.regime;
+    state.allUnidades = filters.unidades;
+    populateUnidadesDropdown(state.centro);
+    document.getElementById("f-unidade").value = state.id_unidade;
+    await loadRanking();
+  } catch (error) {
+    status.textContent = errorMessage(error);
+    document.getElementById("btn-retry").hidden = false;
+  }
+}
 
-  state.allUnidades = filters.unidades || [];
-  populateUnidadesDropdown("");
-
-  const selReg = document.getElementById("f-regime");
-  filters.regimes.forEach((r) => {
-    const opt = document.createElement("option");
-    opt.value = r.regime_trabalho;
-    opt.textContent = `${r.regime_trabalho} (${r.qtd_docentes})`;
-    selReg.appendChild(opt);
-  });
-
-  await loadRanking();
+function errorMessage(error) {
+  return error.message === "Base do ranking indisponível."
+    ? error.message
+    : "Não foi possível carregar os dados. Tente novamente.";
 }
 
 function populateUnidadesDropdown(centro) {
   const sel = document.getElementById("f-unidade");
-  sel.innerHTML = '<option value="">Todas as Unidades</option>';
+  sel.innerHTML = '<option value="">Todas as unidades</option>';
   const list = centro
     ? state.allUnidades.filter((u) => u.sigla_centro === centro)
     : state.allUnidades;
@@ -102,7 +98,10 @@ function populateUnidadesDropdown(centro) {
   });
 }
 
+let rankingRequest = 0;
+
 async function loadRanking() {
+  const request = ++rankingRequest;
   const params = new URLSearchParams({
     dimension: state.dimension,
     q: state.q,
@@ -113,129 +112,63 @@ async function loadRanking() {
     page: String(state.page),
     page_size: String(state.page_size),
   });
-
-  const data = await fetchJson(`/api/v1/ranking?${params.toString()}`);
-  document.getElementById("results-info").textContent =
-    `Exibindo ${data.items.length} de ${fmtInt(data.total)} docentes elegíveis`;
-  document.getElementById("page-info").textContent =
-    `Página ${data.page} de ${data.total_pages}`;
-  document.getElementById("btn-prev").disabled = data.page <= 1;
-  document.getElementById("btn-next").disabled = data.page >= data.total_pages;
-
-  renderPodium(data.page === 1 ? data.items.slice(0, 3) : []);
-  renderRankingList(data.items);
-}
-
-function renderPodium(topItems) {
-  const container = document.getElementById("podium-section");
-  if (!topItems.length) {
-    container.style.display = "none";
-    container.innerHTML = "";
-    return;
+  const status = document.getElementById("results-info");
+  const retry = document.getElementById("btn-retry");
+  const list = document.getElementById("ranking-list");
+  const pagination = document.querySelector(".pagination");
+  const filterCount = document.getElementById("filter-count");
+  const activeFilters = [state.centro, state.id_unidade, state.regime, state.min_stars].filter(Boolean).length;
+  document.getElementById("channels-note").hidden = state.dimension !== "canais";
+  filterCount.hidden = !activeFilters;
+  filterCount.textContent = `(${activeFilters})`;
+  retry.hidden = true;
+  status.textContent = "Carregando ranking…";
+  pagination.hidden = true;
+  list.replaceChildren();
+  try {
+    const data = await fetchJson(`/api/v1/ranking?${params}`);
+    if (request !== rankingRequest) return;
+    state.page = data.page;
+    status.textContent = data.total
+      ? `${fmtInt(data.total)} ${data.total === 1 ? "docente encontrado" : "docentes encontrados"}`
+      : "Nenhum docente encontrado para os filtros selecionados.";
+    pagination.hidden = data.total_pages <= 1;
+    document.getElementById("page-info").textContent = `Página ${data.page} de ${data.total_pages}`;
+    document.getElementById("btn-prev").disabled = data.page <= 1;
+    document.getElementById("btn-next").disabled = data.page >= data.total_pages;
+    renderRankingList(data.items);
+  } catch (error) {
+    if (request !== rankingRequest) return;
+    status.textContent = errorMessage(error);
+    retry.hidden = false;
   }
-  container.style.display = "grid";
-  const medals = ["1º Lugar", "2º Lugar", "3º Lugar"];
-  container.innerHTML = topItems
-    .map(
-      (d, idx) => `
-      <div class="podium-card" onclick="openDossier(${d.id_servidor})">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span class="chip gold">${medals[idx]} • ${escapeHtml(d.sigla_centro)}</span>
-          <span class="stars-str">${renderStars(d.estrelas)}</span>
-        </div>
-        <div style="font-weight:800;font-size:1rem;margin-top:0.55rem;">${escapeHtml(d.nome_completo)}</div>
-        <div style="font-size:0.77rem;color:var(--text-muted);margin-top:0.15rem;">${escapeHtml(d.nome_unidade)}</div>
-        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:0.75rem;padding-top:0.6rem;border-top:1px solid var(--border);">
-          <div style="font-size:0.76rem;color:var(--text-muted);">
-            <strong>${fmtInt(d.total_projetos_abertos_carreira)}</strong> projetos •
-            <strong>${fmtInt(d.total_bolsas_geradas_carreira)}</strong> bolsas
-          </div>
-          <div style="font-size:1.35rem;font-weight:900;color:var(--primary);">${fmtScore(d.score_dimensao_ativa)}</div>
-        </div>
-      </div>
-    `
-    )
-    .join("");
 }
 
 function renderRankingList(items) {
-  const listEl = document.getElementById("ranking-list");
-  if (!items.length) {
-    listEl.innerHTML = '<div class="panel-card">Nenhum docente encontrado para os filtros selecionados.</div>';
-    return;
-  }
-
-  listEl.innerHTML = items
-    .map((d) => {
-      const checked = state.compareIds.includes(d.id_servidor) ? "checked" : "";
-      const badges = (d.selos_carreira || [])
-        .slice(0, 3)
-        .map((b) => `<span class="chip emerald">${escapeHtml(BADGE_LABELS[b] || b)}</span>`)
-        .join("");
-      const plats = (d.canais_ativos || [])
-        .map((c) => `<span class="chip">${escapeHtml(c.plataforma)}</span>`)
-        .join("");
-
-      return `
-        <article class="doc-card">
-          <div class="rank-num ${d.posicao_consulta <= 3 ? "top3" : ""}">#${d.posicao_consulta}</div>
-
-          <div>
-            <div class="doc-name" onclick="openDossier(${d.id_servidor})">${escapeHtml(d.nome_completo)}</div>
-            <div class="doc-meta">
-              <strong>${escapeHtml(d.sigla_centro)}</strong> • ${escapeHtml(d.nome_unidade)} •
-              Regime <strong>${escapeHtml(d.regime_trabalho)}</strong> •
-              ${Number(d.anos_carreira_ufrn || 0).toFixed(1)} anos na UFRN
-            </div>
-            <div class="badge-row">
-              <span class="chip"><strong>${fmtInt(d.total_projetos_abertos_carreira)}</strong> Projetos Abertos</span>
-              <span class="chip"><strong>${fmtInt(d.total_bolsas_geradas_carreira)}</strong> Bolsas Geradas</span>
-              <span class="chip"><strong>${fmtInt(d.total_orientacoes_carreira)}</strong> Orientações</span>
-              ${badges}
-            </div>
-            <div class="badge-row">${plats}</div>
-          </div>
-
-          <div class="doc-metrics">
-            <div class="pillar-bars">
-              ${renderMiniBar("Sala", d.score_avaliacao_aulas)}
-              ${renderMiniBar("Pesq/IC", d.score_pesquisa_bolsas)}
-              ${renderMiniBar("Ens/Mon", d.score_ensino_monitoria)}
-              ${renderMiniBar("Extensão", d.score_extensao_bolsas)}
-              ${renderMiniBar("Canais", d.score_canais_ativos)}
-            </div>
-          </div>
-
-          <div class="doc-score-col">
-            <div class="score-big">${fmtScore(d.score_dimensao_ativa)}</div>
-            <div class="stars-str">${renderStars(d.estrelas)}</div>
-            <div style="display:flex;gap:0.5rem;align-items:center;margin-top:0.35rem;">
-              <label style="font-size:0.74rem;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;gap:0.25rem;">
-                <input type="checkbox" ${checked} onchange="toggleCompare(${d.id_servidor}, this.checked)" />
-                Comparar
-              </label>
-              <button class="btn-primary" style="padding:0.35rem 0.65rem;font-size:0.75rem;" onclick="openDossier(${d.id_servidor})">
-                Dossiê
-              </button>
-            </div>
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-}
-
-function renderMiniBar(label, val) {
-  const v = Math.min(100, Math.max(0, Number(val || 0)));
-  return `
-    <div class="pbar-item">
-      <div style="display:flex;justify-content:space-between;">
-        <span>${label}</span>
-        <strong>${Math.round(v)}</strong>
-      </div>
-      <div class="pbar-track"><div class="pbar-fill" style="width:${v}%"></div></div>
-    </div>
-  `;
+  const dimension = document.querySelector(".dim-pill.active").textContent;
+  document.getElementById("ranking-list").innerHTML = items.map((d) => {
+    const id = Number(d.id_servidor);
+    const checked = state.compareIds.includes(id) ? "checked" : "";
+    return `
+      <article class="doc-card">
+        <div class="rank-num">${Number(d.posicao_consulta)}º</div>
+        <div>
+          <button class="doc-name" onclick="openDossier(${id})">${escapeHtml(d.nome_completo)}</button>
+          <p class="doc-meta">${escapeHtml(d.sigla_centro)} · ${escapeHtml(d.nome_unidade)}</p>
+        </div>
+        <div class="doc-score-col">
+          <div class="doc-score-label">${escapeHtml(dimension)}</div>
+          <div class="score-big">${fmtScore(d.score_dimensao_ativa)}</div>
+          ${state.dimension === "geral" ? `<div class="stars-str">${renderStars(d.estrelas)}</div>` : ""}
+        </div>
+        <label class="compare-option">
+          <input type="checkbox" ${checked} onchange="toggleCompare(${id}, this)"
+            aria-label="Comparar ${escapeHtml(d.nome_completo)}" />
+          Comparar
+        </label>
+      </article>
+    `;
+  }).join("");
 }
 
 /* SVG Radar de 5 Eixos (Docente vs Média do Centro) */
@@ -312,10 +245,17 @@ function buildTimelineSvg(hist) {
 async function openDossier(idServidor) {
   const modal = document.getElementById("dossier-modal");
   const body = document.getElementById("dossier-body");
-  modal.classList.add("open");
-  body.innerHTML = '<p style="padding:2rem;text-align:center;">Carregando Dossiê Completo de Carreira...</p>';
-
-  const d = await fetchJson(`/api/v1/docentes/${idServidor}`);
+  body.innerHTML = '<p role="status" id="dossier-loading">Carregando dossiê…</p>';
+  const loading = body.firstElementChild;
+  modal.showModal();
+  let d;
+  try {
+    d = await fetchJson(`/api/v1/docentes/${idServidor}`);
+  } catch (error) {
+    loading.textContent = errorMessage(error);
+    return;
+  }
+  if (!modal.open || !loading.isConnected) return;
   const cc = d.comparativo_centro || {};
   const radarSvg = buildRadarSvg(
     [d.score_avaliacao_aulas, d.score_pesquisa_bolsas, d.score_ensino_monitoria, d.score_extensao_bolsas, d.score_canais_ativos],
@@ -323,6 +263,7 @@ async function openDossier(idServidor) {
   );
 
   const canaisLinks = (d.canais_ativos || [])
+    .filter((c) => /^https?:\/\//i.test(c.url_canal || ""))
     .map(
       (c) =>
         `<a href="${escapeHtml(c.url_canal)}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="text-decoration:none;display:inline-block;">
@@ -351,12 +292,12 @@ async function openDossier(idServidor) {
     .join("");
 
   body.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;border-bottom:1px solid var(--border);padding-bottom:1rem;">
+    <div class="dossier-header">
       <div>
         <div style="font-size:0.78rem;color:var(--text-muted);font-weight:700;">
           #${d.posicao_geral} Geral na UFRN • #${d.posicao_centro} no ${escapeHtml(d.sigla_centro)} • #${d.posicao_unidade} na Unidade
         </div>
-        <h2 style="font-size:1.35rem;margin-top:0.2rem;">${escapeHtml(d.nome_completo)}</h2>
+        <h2>${escapeHtml(d.nome_completo)}</h2>
         <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.2rem;">
           SIAPE ${escapeHtml(d.siape)} • ${escapeHtml(d.nome_unidade)} (${escapeHtml(d.sigla_centro)}) •
           Regime ${escapeHtml(d.regime_trabalho)} • Admissão: ${escapeHtml(d.data_admissao || "--")} (${Number(d.anos_carreira_ufrn || 0).toFixed(1)} anos)
@@ -365,7 +306,6 @@ async function openDossier(idServidor) {
       <div style="text-align:right;">
         <div class="score-big" style="color:var(--primary);">${fmtScore(d.score_final_ranking)}</div>
         <div class="stars-str">${renderStars(d.estrelas)}</div>
-        <button class="btn-secondary" style="margin-top:0.5rem;" onclick="closeDossier()">Fechar &times;</button>
       </div>
     </div>
 
@@ -386,8 +326,8 @@ async function openDossier(idServidor) {
           <div class="badge-row">${oriBadges || '<span class="chip">Sem registros</span>'}</div>
         </div>
         <div style="margin-top:0.8rem;">
-          <div style="font-size:0.8rem;font-weight:700;margin-bottom:0.4rem;">Canais de Comunicação Verificados</div>
-          <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">${canaisLinks}</div>
+          <div style="font-size:0.8rem;font-weight:700;margin-bottom:0.4rem;">Canais identificados</div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">${canaisLinks || "Sem canais identificados."}</div>
         </div>
       </div>
     </div>
@@ -397,7 +337,7 @@ async function openDossier(idServidor) {
         Histórico de Projetos e Bolsas Abertas na Carreira (${fmtInt(d.total_projetos_abertos_carreira)} projetos • ${fmtInt(d.total_bolsas_geradas_carreira)} bolsas remuneradas)
       </h3>
       <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.75rem;">
-        Evidências objetivas registradas no dados.ufrn.br que validam as aulas e compõem o posicionamento no Ranking:
+        Até 30 registros mais recentes dos Dados Abertos da UFRN.
       </p>
       <div style="overflow-x:auto;max-height:310px;overflow-y:auto;">
         <table class="data-table">
@@ -411,16 +351,12 @@ async function openDossier(idServidor) {
   `;
 }
 
-function closeDossier() {
-  document.getElementById("dossier-modal").classList.remove("open");
-}
-
 /* Comparador */
-function toggleCompare(idServidor, isChecked) {
-  if (isChecked) {
+function toggleCompare(idServidor, checkbox) {
+  if (checkbox.checked) {
     if (state.compareIds.length >= 4) {
-      alert("Selecione no máximo 4 docentes para comparar lado a lado.");
-      loadRanking();
+      checkbox.checked = false;
+      document.getElementById("tray-text").textContent = "Limite de quatro docentes";
       return;
     }
     if (!state.compareIds.includes(idServidor)) state.compareIds.push(idServidor);
@@ -434,13 +370,22 @@ function updateCompareTray() {
   const n = state.compareIds.length;
   document.getElementById("cmp-count").textContent = String(n);
   const tray = document.getElementById("compare-tray");
-  document.getElementById("tray-text").textContent = `${n} docente(s) selecionado(s)`;
-  tray.classList.toggle("visible", n > 0);
+  document.getElementById("tray-text").textContent = n === 1 ? "1 selecionado" : `${n} selecionados`;
+  const visible = n > 0 && !document.getElementById("view-ranking").hidden;
+  tray.classList.toggle("visible", visible);
+  document.querySelector("main").classList.toggle("has-comparison", visible);
 }
 
 async function loadCentrosView() {
-  const data = await fetchJson("/api/v1/centros");
   const tbody = document.querySelector("#centros-table tbody");
+  tbody.innerHTML = '<tr><td colspan="8" role="status">Carregando centros…</td></tr>';
+  let data;
+  try {
+    data = await fetchJson("/api/v1/centros");
+  } catch (error) {
+    tbody.innerHTML = `<tr><td colspan="8" role="status">${errorMessage(error)}</td></tr>`;
+    return;
+  }
   tbody.innerHTML = data.items
     .map(
       (c, i) => `
@@ -456,20 +401,30 @@ async function loadCentrosView() {
       </tr>
     `
     )
-    .join("");
+    .join("") || '<tr><td colspan="8">Nenhum centro elegível.</td></tr>';
 }
 
+let compareRequest = 0;
 async function loadCompararView() {
+  const request = ++compareRequest;
   const box = document.getElementById("compare-content");
   if (!state.compareIds.length) {
-    box.innerHTML = '<p style="font-size:0.86rem;color:var(--text-muted);">Marque a opção "Comparar" nos cards do Ranking para analisar carreiras lado a lado.</p>';
+    box.replaceChildren();
     return;
   }
-  const data = await fetchJson(`/api/v1/comparar?ids=${state.compareIds.join(",")}`);
+  box.textContent = "Carregando comparação…";
+  let data;
+  try {
+    data = await fetchJson(`/api/v1/comparar?ids=${state.compareIds.join(",")}`);
+  } catch (error) {
+    if (request === compareRequest) box.textContent = errorMessage(error);
+    return;
+  }
+  if (request !== compareRequest) return;
   const cols = data.items;
   const metrics = [
     ["Posição Geral UFRN", (d) => `#${d.posicao_geral}`],
-    ["Centro / Regime", (d) => `${d.sigla_centro} (${d.regime_trabalho})`],
+    ["Centro / Regime", (d) => `${escapeHtml(d.sigla_centro)} (${escapeHtml(d.regime_trabalho)})`],
     ["Anos de Carreira UFRN", (d) => `${Number(d.anos_carreira_ufrn).toFixed(1)} anos`],
     ["Score Final Ranking", (d) => `<strong>${fmtScore(d.score_final_ranking)}</strong> (${renderStars(d.estrelas)})`],
     ["1. Avaliação em Sala", (d) => fmtScore(d.score_avaliacao_aulas)],
@@ -509,39 +464,62 @@ async function loadCompararView() {
 }
 
 async function loadMetodologiaView() {
-  const m = await fetchJson("/api/v1/metodologia");
+  const box = document.getElementById("metodologia-content");
+  box.textContent = "Carregando metodologia…";
+  let m;
+  try {
+    m = await fetchJson("/api/v1/metodologia");
+  } catch (error) {
+    box.textContent = errorMessage(error);
+    return;
+  }
   const dimsHtml = m.dimensions
     .map(
       (d) => `
-      <div class="panel-card">
-        <div style="font-weight:800;font-size:0.95rem;">${escapeHtml(d.title)}</div>
-        <p style="font-size:0.82rem;color:var(--text-muted);margin-top:0.35rem;">${escapeHtml(d.description)}</p>
-      </div>
+      <li>
+        <strong>${escapeHtml(d.title)}</strong>
+        <p>${escapeHtml(d.description)}</p>
+      </li>
     `
     )
     .join("");
 
   const paramsBlock = m.public_parameters
-    ? `<pre style="margin-top:1rem;padding:1rem;background:var(--bg);border-radius:8px;overflow-x:auto;font-size:0.78rem;">${escapeHtml(JSON.stringify(m.public_parameters, null, 2))}</pre>`
+    ? `
+      <section class="methodology-section">
+        <h3>Como a nota é calculada</h3>
+        <ol class="methodology-list">${m.scoring_steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol>
+        <p class="notice">${escapeHtml(m.limitations)}</p>
+        ${Array.isArray(m.public_parameters.justification) && m.public_parameters.justification.length
+          ? `<section class="methodology-section">
+              <h3>Justificativa dos critérios</h3>
+              <ul class="methodology-list">${m.public_parameters.justification.map((note) => `<li>${escapeHtml(note)}</li>`).join("")}</ul>
+            </section>`
+          : ""}
+        <details class="methodology-section">
+          <summary>Pesos e faixas publicados</summary>
+          <pre class="table-scroll">${escapeHtml(JSON.stringify(m.public_parameters, null, 2))}</pre>
+        </details>
+      </section>`
     : "";
 
-  document.getElementById("metodologia-content").innerHTML = `
-    <h2 style="font-size:1.15rem;margin-bottom:0.4rem;">Metodologia Multidimensional de Análise da Carreira Docente</h2>
-    <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:1rem;">${escapeHtml(m.notice)}</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0.85rem;">
-      ${dimsHtml}
-    </div>
+  box.innerHTML = `
+    <p class="notice">${escapeHtml(m.notice)}</p>
+    <ul class="methodology-list">${dimsHtml}</ul>
     ${paramsBlock}
   `;
 }
 
 function switchView(viewName) {
   ["ranking", "centros", "comparar", "metodologia"].forEach((v) => {
-    document.getElementById(`view-${v}`).style.display = v === viewName ? "block" : "none";
+    document.getElementById(`view-${v}`).hidden = v !== viewName;
   });
   document.querySelectorAll(".nav-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.view === viewName);
+    if (b.dataset.view === viewName) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
   });
+  updateCompareTray();
   if (viewName === "centros") loadCentrosView();
   if (viewName === "comparar") loadCompararView();
   if (viewName === "metodologia") loadMetodologiaView();
@@ -552,14 +530,17 @@ function bindEvents() {
     btn.addEventListener("click", () => switchView(btn.dataset.view));
   });
 
-  document.getElementById("btn-theme").addEventListener("click", () => {
-    document.documentElement.classList.toggle("light");
+  document.getElementById("btn-theme").addEventListener("click", (event) => {
+    const isLight = document.documentElement.classList.toggle("light");
+    event.currentTarget.setAttribute("aria-pressed", String(!isLight));
   });
 
   document.querySelectorAll(".dim-pill").forEach((pill) => {
     pill.addEventListener("click", () => {
-      document.querySelectorAll(".dim-pill").forEach((p) => p.classList.remove("active"));
-      pill.classList.add("active");
+      document.querySelectorAll(".dim-pill").forEach((p) => {
+        p.classList.toggle("active", p === pill);
+        p.setAttribute("aria-pressed", String(p === pill));
+      });
       state.dimension = pill.dataset.dim;
       state.page = 1;
       loadRanking();
@@ -603,6 +584,7 @@ function bindEvents() {
   });
 
   document.getElementById("btn-reset").addEventListener("click", () => {
+    clearTimeout(debounceTimer);
     state.q = "";
     state.centro = "";
     state.id_unidade = "";
@@ -630,6 +612,7 @@ function bindEvents() {
   });
 
   document.getElementById("btn-go-compare").addEventListener("click", () => switchView("comparar"));
+  document.getElementById("btn-retry").addEventListener("click", initApp);
   document.getElementById("btn-clear-cmp").addEventListener("click", () => {
     state.compareIds = [];
     updateCompareTray();
@@ -637,9 +620,9 @@ function bindEvents() {
     loadRanking();
   });
 
-  document.getElementById("dossier-modal").addEventListener("click", (e) => {
-    if (e.target.id === "dossier-modal") closeDossier();
-  });
 }
 
-window.addEventListener("DOMContentLoaded", initApp);
+window.addEventListener("DOMContentLoaded", () => {
+  bindEvents();
+  initApp();
+});

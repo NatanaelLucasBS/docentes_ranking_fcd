@@ -15,9 +15,12 @@ import ast
 import io
 import json
 import os
+import sqlite3
 import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
@@ -107,26 +110,42 @@ class TestPhase4StarSchemaWebAndColab(unittest.TestCase):
         self.assertEqual(len(compared), 3)
 
     def test_04_methodology_visibility_governance(self) -> None:
-        prev = os.environ.get("METHODOLOGY_VISIBILITY")
-        try:
-            os.environ["METHODOLOGY_VISIBILITY"] = "private"
-            priv_info = self.repo.get_methodology_info()
-            self.assertIsNone(priv_info["public_parameters"])
+        with TemporaryDirectory() as temp:
+            db = Path(temp) / "test.db"
+            cfg = Path(temp) / "methodology.yaml"
+            repo = RankingRepository(db_path=db)
+            with sqlite3.connect(db) as conn:
+                conn.execute("CREATE TABLE vw_ranking_carreira_docente (codigo_ciclo TEXT, versao_metodologia TEXT)")
+                conn.execute("INSERT INTO vw_ranking_carreira_docente VALUES ('test', 'v1')")
+            conn.close()
 
-            os.environ["METHODOLOGY_VISIBILITY"] = "public"
-            pub_info = self.repo.get_methodology_info()
-            self.assertIsNotNone(pub_info["public_parameters"])
-        finally:
-            if prev is None:
-                os.environ.pop("METHODOLOGY_VISIBILITY", None)
-            else:
-                os.environ["METHODOLOGY_VISIBILITY"] = prev
+            with patch.dict(os.environ, {"METHODOLOGY_VISIBILITY": "public", "METHODOLOGY_CONFIG_PATH": str(cfg)}):
+                self.assertIsNone(repo.get_methodology_info()["public_parameters"])
+                for version in ("0.0.0-template", "v2", "v1"):
+                    cfg.write_text(
+                        json.dumps({"version": version, "cycle_code": "test", "regime_pillar_weights": {}}),
+                        encoding="utf-8",
+                    )
+                    info = repo.get_methodology_info()
+                    if version == "v1":
+                        self.assertEqual(info["public_parameters"]["version"], "v1")
+                        self.assertTrue(info["scoring_steps"])
+                    else:
+                        self.assertIsNone(info["public_parameters"])
+
+                with patch.dict(os.environ, {"METHODOLOGY_VISIBILITY": "private"}):
+                    self.assertIsNone(repo.get_methodology_info()["public_parameters"])
 
     def test_05_http_endpoints_and_pwa_static_assets(self) -> None:
         st, ctype, body = dispatch_http_get(self.handler_cls, "/")
         self.assertEqual(st, 200)
         self.assertIn("text/html", ctype)
         self.assertIn("Ranking dos Docentes UFRN", body.decode("utf-8"))
+
+        logo_status, logo_type, logo = dispatch_http_get(self.handler_cls, "/logo-ufrn.png")
+        self.assertEqual(logo_status, 200)
+        self.assertEqual(logo_type, "image/png")
+        self.assertTrue(logo.startswith(b"\x89PNG\r\n\x1a\n"))
 
         for asset in ("/styles.css", "/app.js", "/manifest.json"):
             st_a, _, body_a = dispatch_http_get(self.handler_cls, asset)
@@ -138,6 +157,8 @@ class TestPhase4StarSchemaWebAndColab(unittest.TestCase):
         self.assertIn("application/json", ctype_api)
         payload = json.loads(body_api.decode("utf-8"))
         self.assertEqual(len(payload["items"]), 5)
+        for invalid_query in ("page=abc", "min_stars=nan"):
+            self.assertEqual(dispatch_http_get(self.handler_cls, f"/api/v1/ranking?{invalid_query}")[0], 400)
 
     def test_06_colab_notebooks_valid_syntax_and_zero_secret_leak(self) -> None:
         nb_dir = PROJECT_ROOT / "notebooks"
@@ -164,6 +185,15 @@ class TestPhase4StarSchemaWebAndColab(unittest.TestCase):
         nb03_txt = (nb_dir / "03_Aplicacao_Web_Ranking_Colab.ipynb").read_text(encoding="utf-8")
         self.assertIn("serve_kernel_port_as_window", nb03_txt)
         self.assertIn("serve_kernel_port_as_iframe", nb03_txt)
+
+    def test_missing_database_returns_service_unavailable(self) -> None:
+        with TemporaryDirectory() as temp:
+            handler = create_request_handler(RankingRepository(db_path=Path(temp) / "missing.db"))
+            status, ctype, body = dispatch_http_get(handler, "/api/v1/ranking")
+            self.assertEqual(status, 503)
+            self.assertIn("application/json", ctype)
+            self.assertEqual(json.loads(body), {"error": "Base do ranking indisponível."})
+            self.assertEqual(dispatch_http_get(handler, "/arquivo-ausente.js")[0], 404)
 
 
 if __name__ == "__main__":
