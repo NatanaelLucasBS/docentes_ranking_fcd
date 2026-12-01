@@ -96,6 +96,19 @@ erDiagram
     dim_ciclo_ranking ||--o{ fato_score_ranking : "id_ciclo"
 ```
 
+| Tabela | O que cada linha representa |
+| --- | --- |
+| `dim_unidade` | Uma unidade acadêmica vinculada a um centro. |
+| `dim_docente` | Um docente consolidado pela resolução de chaves da camada Silver. |
+| `fato_avaliacao_semestre` e `fato_ensino_semestre` | Um docente por ano e período em cada tabela. |
+| `fato_projeto_bolsa_carreira` | Um vínculo de um docente a um registro de atividade, projeto ou bolsa da fonte. |
+| `fato_orientacao_carreira` | Um agregado de orientações por docente, ano, nível e modalidade. |
+| `dim_canal_comunicacao` | O vínculo selecionado para um par docente e plataforma. |
+| `dim_ciclo_ranking` | Um ciclo e a versão da metodologia usada no processamento. |
+| `fato_score_ranking` | A pontuação e as posições de um docente elegível em um ciclo. |
+
+Na demonstração, use o [DDL do SQLite](../database/migrations/001_initial_star_schema.sql) para conferir chaves, restrições e índices. A [view de consulta](../database/views/vw_ranking_carreira_docente.sql) reúne a pontuação e o cadastro do docente para a API.
+
 #### 4.2. Contratos da API REST (`backend/app/server.py` + `repository.py`)
 - `GET /api/v1/health` — KPIs globais da UFRN, ciclo ativo, distribuição de estrelas e modo de visibilidade da metodologia.
 - `GET /api/v1/filters` — Lista de Centros Acadêmicos, Unidades/Departamentos e Regimes com contagens reais.
@@ -115,11 +128,8 @@ erDiagram
 ## 4. Como Qualquer Integrante (ou IA Revisora) Pode Auditar Tudo Localmente
 
 ```bash
-# Rodar todas as 4 suítes automatizadas (23 testes cobrindo Dados, Gold, Relatórios, Score, SQL, API, Web e Colab):
-python3 etl/tests/test_phase1_silver.py && \
-python3 etl/tests/test_phase2_gold.py && \
-python3 etl/tests/test_phase3_scoring.py && \
-python3 etl/tests/test_phase4_webapp_and_colab.py
+# Rodar a suíte após gerar as camadas e o SQLite:
+python -m unittest discover -s etl/tests -v
 
 # Subir o Sistema Web localmente:
 python3 backend/run_server.py --port 8000

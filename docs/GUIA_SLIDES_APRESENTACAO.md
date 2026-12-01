@@ -1,45 +1,50 @@
 # Guia Completo de Conteúdo para os Slides — Ranking dos Docentes UFRN
 
-> **Como usar este documento:** Estrutura pronta em **14 slides** (com títulos, tópicos objetivos de tela, números reais auditados da UFRN, diagramas e fala sugerida dos apresentadores) cobrindo integralmente as etapas **(a)**, **(b)**, **(c)** e **(d)** exigidas pelo professor.
->
-> **Nota de Sigilo (`RN01`):** Como este arquivo está no GitHub durante o desenvolvimento, os valores numéricos exatos dos pesos privados estão indicados como variáveis configuráveis (`config/methodology.private.yaml`), evitando expor a fórmula para outros grupos antes da banca. Na véspera da apresentação, consulte `docs/private/GUIA_SLIDES_COM_PESOS_PRIVADOS.md` (ou ative `METHODOLOGY_VISIBILITY=public`) para exibir a tabela numérica exata no Slide 9 e Slide 10.
+## Divisão da apresentação
+
+| Integrante | Slides | Parte da apresentação |
+| --- | --- | --- |
+| **Pedro Davi** | 1 a 5 | Abre a apresentação, explica o objetivo e as referências, mostra a arquitetura e apresenta as fontes da UFRN. |
+| **Natanael Lucas** | 6 a 10 | Explica a junção dos dados, apresenta os relatórios e defende a fórmula, as faixas e a análise de sensibilidade. |
+| **Cleiton Mizael** | 11 a 14 | Apresenta o modelo SQLite, conduz a demonstração e encerra. Monta e revisa os 14 slides. |
+
+Pedro envia o diagrama e a lista de fontes a Cleiton. Natanael envia os resultados do ciclo e a tabela de pesos e faixas pelo canal privado do grupo. Cleiton reúne o material e ensaia a demonstração com os três integrantes.
+
+Antes da apresentação, o grupo valida a proposta de pontuação, confere o SQLite na máquina da demo e testa a aba Metodologia com `METHODOLOGY_VISIBILITY=public`. Os insumos para os slides 9 e 10 estão em `config/methodology.private.yaml`, `docs/private/MEMORIAL_METODOLOGIA_ETAPA_B.md` e `docs/private/ANALISE_SENSIBILIDADE_RANKING.md`. Os pesos e as faixas ficam reservados ao grupo durante o desenvolvimento.
 
 ---
 
 ## Slide 1 — Capa
 - **Título:** Ranking dos Docentes UFRN
 - **Subtítulo:** Análise Multidimensional da Carreira Acadêmica a partir de Dados Abertos (`dados.ufrn.br`) e Canais Ativos
-- **Rodapé:** Disciplina de Fundamentos de Ciência de Dados • Equipe • Ciclo `2026.2`
+- **Instituição** — Universidade Federal do Rio Grande do Norte (UFRN)
+- **Curso** — TADS - Tecnólogo de Análise e Desenvolvimento de Sistemas (EAJ)
+- **Disciplina** — FUNDAMENTOS E TÉCNICAS EM CIÊNCIA DE DADOS
+- **Professor** — JOSENALDE BARBOSA DE OLIVEIRA
+- **Integrantes** — Pedro Davi, Natanael Lucas e Cleiton Mizael
+- **Ciclo do ranking** — 2026.2
 
 ---
 
 ## Slide 2 — Motivação & Referências de Inspiração
-- **Inspiração 1 — Ranking dos Políticos (`ranking.org.br`, desde 2011):**
-  - Pontuação acumulada objetiva ao longo da atuação;
-  - Classificação visual imediata em **Estrelas (`1★` a `5★`)**;
-  - **Dossiê Auditável**: o cidadão vê exatamente cada registro público que gerou a nota.
-- **Inspiração 2 — Circular UFRN (`circular-ufrn.netlify.app/home/rating`) & A Lacuna Atual:**
-  - Acerta na rapidez e simplicidade mobile, mas resume toda a carreira de um professor universitário a **apenas nome + nota média de turma**.
-- **Fala do apresentador:** *"Nossa proposta não foge de um Ranking — nós não tentamos recriar o SIGAA para inscrição em bolsas. Nós expandimos o próprio Ranking para medir toda a carreira do docente na UFRN."*
+- Use o Ranking dos Políticos como referência para mostrar fontes, critérios e fórmula de pontuação. [Critérios e metodologia](https://ranking.org.br/en/criteria-and-methodology)
+- Use a Avaliação Institucional do Circular UFRN como referência de consulta por docente, componente e unidade acadêmica. [Circular UFRN](https://circular-ufrn.netlify.app/home/rating)
+- Apresente o objetivo do projeto. O ranking reúne avaliações e registros da carreira de docentes da UFRN em uma consulta com dimensões e critérios próprios.
 
 ---
 
-## Slide 3 — Nossa Tese de Diferenciação no Ranking
-- **Princípio Central:** *A aula de excelência é validada na prática pela carreira acadêmica que o professor constrói na universidade.*
-- **O que faz um docente subir acima dos demais no nosso Ranking:**
-  1. **Avaliação Histórica em Sala:** consistência de atuação didática e postura profissional perante centenas de alunos;
-  2. **Projetos Coordenados na Carreira:** projetos de Ensino/Monitoria, Pesquisa Científica, Grupos de Pesquisa e Extensão;
-  3. **Bolsas Abertas para Alunos:** total histórico e intensidade anual de bolsas remuneradas e vagas geradas (Monitoria, Iniciação Científica PIBIC/PIBITI e Extensão PROEX);
-  4. **Orientações Formadas:** IC, TCC, Especialização, Mestrado e Doutorado;
-  5. **Canais Públicos Ativos:** presença verificada fora da sala (`SIGAA Público`, `Lattes`, `ORCID`, `OpenAlex`, `YouTube`, `GitHub`, `LinkedIn`, `Scholar`).
+## Slide 3 — Dimensões do ranking
+- A classificação geral combina avaliação discente com indicadores de ensino, pesquisa e extensão.
+- Mostre exemplos dos registros usados, como avaliações de atuação e postura, turmas, projetos, bolsas e orientações.
+- A consulta por canais mostra os perfis públicos identificados e complementa o dossiê docente.
 
 ---
 
 ## Slide 4 — Arquitetura Ponta a Ponta (Enxuta & Reprodutível)
 - **Arquitetura de Dados:** **Medallion (`Bronze → Silver → Gold`)** + **Esquema Estrela (`Star Schema`)**.
 - **Decisão de Engenharia Limpa (Zero Overengineering):**
-  - Banco relacional **SQLite 3 nativo** (`ranking_docentes_ufrn.db`, `20,82 MB`) sem exigir Docker ou servidor pesado externo;
-  - **Mesma aplicação Web/PWA** roda localmente (`localhost:8000`) e **dentro do Google Colab**!
+  - Banco SQLite (`ranking_docentes_ufrn.db`, cerca de 21 MB na coleta de referência).
+  - Demonstração local pelo navegador. Os notebooks incluem uma opção de execução no Colab.
 
 ```mermaid
 flowchart LR
@@ -67,7 +72,7 @@ flowchart LR
 ## Slide 6 — Etapa (a): Desafios Reais de Engenharia Resolvidos na `Silver`
 1. **Descoberta Crítica de Chaves (`SIAPE` vs `id_servidor`):**
    - `docentes.csv` e `turmas` usam `siape`, enquanto `avaliacoes-de-docencia`, `pesquisa` e `bolsistas-ic` usam `id_servidor`!
-   - **Solução:** Ponte determinística em 3 níveis (`projetos-de-ensino`, cruzamento exato por `id_turma` e nome completo único), alcançando **95,35% de vínculo exato** ao `id_servidor` oficial e mapeando **98,3%** dos docentes aos **18 Centros/Escolas da UFRN**.
+   - O manifesto Silver registra 2.454 vínculos por chaves institucionais, 273 por nome completo único e 133 com identificador local derivado do SIAPE. Explique essas diferenças na confiabilidade do pareamento.
 2. **Unificação de Duplo Vínculo Funcional:**
    - `2.865` vínculos em `docentes.csv` consolidados em **2.860 docentes únicos** (5 professores possuíam duas matrículas SIAPE na mesma raiz de 6 dígitos).
 3. **Limpeza Rigorosa de Ruído:**
@@ -77,44 +82,39 @@ flowchart LR
 
 ## Slide 7 — Etapa (a): Canais Ativos, Base Curada `Gold` e Relatórios
 - **Enriquecimento Multi-Fonte (`Bronze → Silver`):**
-  - Verificados os **2.860 portais públicos do SIGAA**, **9.000 autores UFRN na OpenAlex** e perfis **GitHub**.
-  - **10.476 canais ativos validados** em 10 plataformas: `SIGAA` (`2.851`), `OPENALEX` (`1.919`), `LATTES` (`1.909`), `ORCID` (`1.715`), `PORTAL_ACADEMICO` (`1.259`), `YOUTUBE` (`729`), `GITHUB` (`40`), `RESEARCHGATE` (`21`), `SCHOLAR` (`20`) e `LINKEDIN` (`13`).
+  - Foram consultados 2.860 portais SIGAA, dos quais 2.849 estavam acessíveis. Houve coleta complementar em OpenAlex e GitHub.
+  - A base registrou **10.461 vínculos entre docentes e plataformas** em dez plataformas. Mostre a cobertura usando o relatório executivo da base curada.
 - **Base Curada Final (`gold_base_curada_docentes.csv`):**
   - `2.860` docentes × `67` variáveis auditadas (`2.669` elegíveis ao Ranking Principal; `36.187` projetos abertos; `46.166` bolsas remuneradas geradas; `218.234` orientações).
 
 ---
 
 ## Slide 8 — Evidências Empíricas dos Relatórios da Base Curada
-Os relatórios gerados sobre a Base Curada (`data/gold/relatorios/`) provaram dois fenômenos reais da UFRN que guiaram nossa fórmula na Etapa `(b)`:
+Os relatórios da base curada (`data/gold/relatorios/`) mostram diferenças descritivas entre regimes e centros.
 1. **Assimetria Contratual de Regime (`DE` vs `40H` vs `20H`):**
-   - Docentes `DE` (`2.169`) abrem em média **9,25 bolsas de IC** na carreira, contra **1,14** em `40H` (`363`) e **0,09** em `20H` (`328`, que têm média `9,43` em sala!). Cobrar pesquisa igual de `20H` e `DE` seria estatisticamente injusto.
+   - A base registra média de 9,25 bolsas de IC acumuladas em `DE`, 1,14 em `40H` e 0,09 em `20H`. Use o filtro de regime na demo para contextualizar essa diferença.
 2. **Diferença Estrutural de Notas entre Centros Acadêmicos:**
    - Centros de cálculo/base exata têm médias históricas menores (`ECT = 8,68`; `CCET = 8,73`) do que unidades clínicas (`CCS = 9,50`; `EMCM = 9,75`).
 
 ---
 
 ## Slide 9 — Etapa (b): Metodologia Matemática do Score (`0` a `100`)
-Nossa metodologia resolve 4 problemas clássicos de rankings universitários:
-1. **Suavização de Amostras Pequenas (Encolhimento Empírico):** impede que 1 turma de 3 alunos com nota 10 supere um docente avaliado por 500 alunos com nota 9,8.
-2. **Ancoragem pelo Centro Acadêmico:** combina desempenho absoluto com o percentil dentro do próprio Centro, permitindo que professores de `ECT`/`CCET` disputem o topo em igualdade com `CCS`/`CCHLA`.
-3. **Equilíbrio Veteranos vs. Jovens Docentes:** nos pilares de Projetos e Bolsas, combina **volume acumulado na carreira (`log1p`)** + **intensidade anualizada por anos de UFRN**.
-4. **Pesos Adaptativos por Regime (`DE`, `40H`, `20H`) + Bônus de Consistência na Tríade** (*Ensino + Pesquisa + Extensão*).
-   - *(Inserir na apresentação final a tabela de pesos exatos de `config/methodology.private.yaml`)*.
+1. Mostre como as médias de atuação e postura são suavizadas em direção à média de referência quando há poucos avaliadores.
+2. Explique como os indicadores de ensino, pesquisa e extensão equilibram volume acumulado e intensidade anual de carreira.
+3. Apresente a fórmula e os pesos da versão usada na demonstração. Relacione cada escolha ao objetivo do ranking.
+4. Explique as diferenças de oportunidade entre regimes e os limites da cobertura de canais e das avaliações.
 
 ---
 
 ## Slide 10 — Etapa (b): Sistema de Estrelas (`1★–5★`), Faixas e Selos
-- **Categorias Qualitativas e Estrelas:** de `1.0 ★` (*Atividade Inicial/Restrita*) até `5.0 ★` (*Excelência de Carreira*), com precisão de meia-estrela (`1.0, 1.5, ..., 5.0`).
-- **Selos Automáticos de Carreira:**
-  - *Excelência em Sala* • *Líder Pesquisa & IC* • *Destaque Monitoria & Orientação* • *Impacto Extensão & Bolsas* • *Canais Abertos Ativos* • *Tríade Completa*.
-- **Validação Empírica nos `2.669` Docentes Ranqueados:**
-  - Curva normal equilibrada (sem empates em 100), com diversidade real de Centros (`CCS`, `CCSA`, `ECT`, `CT`, `CB`, `CCHLA`, `CERES`) e de regimes no Top 15 da UFRN!
+- Apresente os cortes que convertem a nota em estrelas e a quantidade de docentes em cada faixa no ciclo demonstrado. Consulte `data/gold/manifest_gold_scoring.json`.
+- Use as médias por regime e a análise de sensibilidade para contextualizar a comparação e discutir a estabilidade das posições.
 
 ---
 
 ## Slide 11 — Etapa (d): Modelagem do Banco de Dados Final (Esquema Estrela)
-Banco físico relacional `ranking_docentes_ufrn.db` (`20,82 MB`, `9` tabelas + `1` View):
-- **Dimensões:** `dim_unidade` (`2.196`), `dim_docente` (`2.860`), `dim_canal_comunicacao` (`10.476`), `dim_ciclo_ranking` (`1`).
+O banco SQLite `ranking_docentes_ufrn.db` tem nove tabelas e uma view.
+- **Dimensões:** `dim_unidade`, `dim_docente`, `dim_canal_comunicacao` e `dim_ciclo_ranking`. Atualize as contagens com os resultados da coleta usada na demonstração.
 - **Fatos Históricos de Carreira:** `fato_avaliacao_semestre` (`42.440`), `fato_ensino_semestre` (`59.131`), `fato_projeto_bolsa_carreira` (`36.452`), `fato_orientacao_carreira` (`50.066`).
 - **Fato Curado do Ranking & View:** `fato_score_ranking` (`2.669` com 6 índices dimensionais) + `vw_ranking_carreira_docente`.
 
@@ -122,11 +122,11 @@ Banco físico relacional `ranking_docentes_ufrn.db` (`20,82 MB`, `9` tabelas + `
 
 ## Slide 12 — Etapa (c): Sistema Web / Mobile PWA Funcionando
 - **Consultas Gerais & por Dimensão (1 clique):** *Ranking Geral*, *Avaliação em Sala*, *Pesquisa & Bolsas IC*, *Ensino & Monitoria*, *Extensão & Bolsas* e *Canais Ativos*.
-- **Filtros Combinados Instantâneos:** Busca por nome/SIAPE/departamento + Centro + Unidade + Regime + Estrelas mínimas + Pódio Top 3 dinâmico.
+- Busca por nome, SIAPE ou unidade, com filtros por centro, unidade, regime e mínimo de estrelas.
 - **Dossiê Completo de Carreira Docente (estilo `ranking.org.br`):**
   - Gráfico **Radar SVG** (Docente vs. Média do seu Centro);
   - Gráfico **Linha do Tempo Semestral** (`2013–2026`);
-  - Tabela auditável de **todos os projetos e bolsas abertas na carreira** + links clicáveis pros canais verificados.
+  - Até 30 registros recentes de projetos e bolsas, com links para os canais identificados.
 - **Extras Analíticos:** *Ranking Agregado por Centros* e *Comparador Lado-a-Lado de até 4 Docentes*.
 
 ---
@@ -139,10 +139,11 @@ Três notebooks integrados na pasta `notebooks/`:
 
 ---
 
-## Slide 14 — Qualidade de Engenharia (`23/23` Testes) & Roteiro da Demo ao Vivo
-- **Confiabilidade:** `23` testes automatizados cobrindo proveniência `SHA-256`, integridade referencial, monotonicidade matemática, compatibilidade SQL, rotas HTTP e sintaxe dos notebooks.
+## Slide 14 — Verificação e roteiro da demo
+- Registre o resultado da suíte no mesmo ciclo que será apresentado. Confirme os manifestos, abra o banco SQLite usado na demo e confira a versão na aba Metodologia.
+- Use a análise de sensibilidade para mostrar quanto as posições e as faixas mudam com diferentes pesos. A análise também verifica a estabilidade da nota geral na ausência dos dados de canais. [Manual de indicadores compostos da OCDE e do JRC](https://doi.org/10.1787/9789264043466-en)
 - **Roteiro de 4 Minutos para a Demonstração ao Vivo:**
-  1. Mostrar o Ranking Geral e o Pódio Top 3 da UFRN;
+  1. Mostrar o ranking geral e informar quantos dos docentes da base entraram na classificação.
   2. Alternar entre as dimensões (*Pesquisa & Bolsas IC*, *Extensão*, *Canais Ativos*) e filtrar por um Centro (ex.: `IMD`, `CCET` ou `CT`);
   3. Clicar em um docente para abrir o **Dossiê Completo de Carreira** (mostrar Radar, série histórica, bolsas/projetos abertos e abrir o Lattes/GitHub/YouTube dele);
-  4. Selecionar 2 docentes e abrir o **Comparador de Carreiras** + exibir a aba **Metodologia Pública** aberta (`METHODOLOGY_VISIBILITY=public`).
+  4. Comparar dois docentes e abrir a metodologia pública. Justificar o peso de cada dimensão, os cortes de estrelas e as limitações da base.

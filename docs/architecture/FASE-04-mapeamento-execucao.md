@@ -20,7 +20,7 @@ Para que **exatamente a mesma aplicação Web** rode tanto localmente quanto em 
   - Respeita `METHODOLOGY_VISIBILITY=private|public` (**RN01**): em modo `private` durante o desenvolvimento, o endpoint `/api/v1/metodologia` protege os coeficientes numéricos secretos; em modo `public` (apresentação final), libera automaticamente a fórmula completa e os pesos auditáveis!
 - **Frontend Web / Mobile-First PWA (`frontend/`):**
   - Interface rica, escura/clara moderna inspirada na clareza executiva do `ranking.org.br` e na velocidade do `circular-ufrn`:
-    1. **Ranking Geral & Pódio Top 3 da UFRN**;
+    1. Ranking geral com pontuação e classificação por estrelas.
     2. **Seletor Rápido de Dimensão** (*Ranking Geral*, *Avaliação em Sala*, *Pesquisa & Bolsas IC*, *Ensino & Monitoria*, *Extensão & Bolsas*, *Canais Ativos*) + filtros combinados por Centro Acadêmico, Departamento, Regime (`DE`, `40H`, `20H`), Estrelas e Busca instantânea;
     3. **Modal / Página de Dossiê Completo da Carreira Docente** com Gráfico Radar SVG dos 5 pilares vs. média do Centro, Gráfico de Evolução Semestral das Avaliações (`2013–2026`), lista completa auditável de **todos os projetos e bolsas que o docente já abriu na UFRN** e botões diretos para seus canais verificados (`SIGAA`, `Lattes`, `ORCID`, `GitHub`, `YouTube`, `LinkedIn`, `OpenAlex`);
     4. **Comparador Lado-a-Lado de Carreiras** (até 3 docentes);

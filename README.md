@@ -1,25 +1,28 @@
 # Ranking dos Docentes UFRN
 
+| Identificação acadêmica | |
+| --- | --- |
+| Instituição | Universidade Federal do Rio Grande do Norte (UFRN) |
+| Curso | TADS - Tecnólogo de Análise e Desenvolvimento de Sistemas (EAJ) |
+| Disciplina | FUNDAMENTOS E TÉCNICAS EM CIÊNCIA DE DADOS |
+| Professor | JOSENALDE BARBOSA DE OLIVEIRA |
+| Trabalho acadêmico | Ranking dos Docentes UFRN |
+| Integrantes | Pedro Davi, Natanael Lucas e Cleiton Mizael |
+
+Cleiton Mizael monta a apresentação com base no [roteiro de 14 slides e na divisão das falas](./docs/GUIA_SLIDES_APRESENTACAO.md).
+
 Plataforma de **ranqueamento multidimensional e análise histórica da carreira docente** na **Universidade Federal do Rio Grande do Norte (UFRN)**, construída a partir das bases abertas oficiais do **[dados.ufrn.br](https://dados.ufrn.br/)** cruzadas com canais de comunicação ativos (GitHub, YouTube, LinkedIn, ORCID/OpenAlex e Portal Público SIGAA).
 
 Inspirado na auditoria acumulada de atuação do **[Ranking dos Políticos](https://ranking.org.br/)** (existente desde 2011) e na simplicidade de acesso do **[Circular UFRN](https://circular-ufrn.netlify.app/home/rating)** — mantendo o foco estrito em **um Ranking de Docentes**, mas expandindo sua profundidade analítica para toda a trajetória universitária do professor.
 
 ---
 
-## 1. Como Expandimos o Ranking Docente (Nosso Diferencial)
+## 1. Referências e escopo do ranking
 
-> **Fronteira Clara de Produto:** Este sistema **não** é um mural de inscrição em bolsas nem substitui fluxos operacionais que o **SIGAA** já executa. Ele é puramente um **Ranking e Dossiê Analítico de Carreira Docente**.
+- O Ranking dos Políticos publica as fontes, os critérios e a fórmula da pontuação parlamentar. Essa apresentação orientou a aba de metodologia e a consulta dos indicadores associados a cada docente. [Critérios e metodologia do Ranking dos Políticos](https://ranking.org.br/en/criteria-and-methodology)
+- A Avaliação Institucional do Circular UFRN oferece buscas por professor, nome ou código do componente e unidade acadêmica. Seu painel informa dados de 2021.1, 2021.2 e 2022.1, com indicadores coloridos por nota e desvio padrão. Essa consulta orientou a busca direta e os filtros na interface. [Avaliação Institucional do Circular UFRN](https://circular-ufrn.netlify.app/home/rating)
 
-No *Circular UFRN Rating*, o ranking resume o docente a **nome + média simples de avaliação em turma**. No nosso **Ranking dos Docentes UFRN**, partimos do princípio de que **a excelência em sala de aula é validada pela carreira prática que o professor constrói na universidade**:
-
-| Critério no Ranking | Circular UFRN (`/home/rating`) | Nosso Ranking dos Docentes UFRN |
-| :--- | :--- | :--- |
-| **Base do Ranking** | Apenas nome e nota média isolada | **Avaliação Docente (Pessoas)** validada e expandida por **Ensino, Pesquisa, Extensão e Canais Ativos** |
-| **Horizonte de Análise** | Recorte superficial de notas | **Toda a carreira histórica do docente na UFRN** disponível nos Dados Abertos |
-| **Projetos e Bolsas Abertas** | Ignorados | **Critério direto de elevação no Ranking**: quanto mais projetos coordenados e bolsas abertas (Monitoria/Ensino, IC/Pesquisa e Extensão), maior a validação prática das suas aulas e mais acima dos demais ele fica |
-| **Dossiê do Docente (estilo `ranking.org.br`)** | Não existe | **Extrato Histórico da Carreira**: linha do tempo de avaliações, total acumulado de projetos, bolsas geradas, orientações (IC/TCC/Mestrado/Doutorado) e canais ativos que justificam cada ponto da nota |
-| **Consultas Disponíveis** | Busca simples por nome | **Ranking Geral**, **Ranking por Dimensão** (*Avaliação*, *Pesquisa & Bolsas IC*, *Extensão & Bolsas*, *Ensino & Monitoria*, *Canais Ativos*) e **Ranking por Centro/Departamento** |
-| **Classificação Visual** | Apenas número bruto | **Score Global + Faixas Qualitativas + Sistema de Estrelas (`1★` a `5★`) + Selos de Carreira** |
+O projeto combina a avaliação discente com registros históricos de ensino, pesquisa e extensão da UFRN. A aplicação oferece classificação geral, consultas por dimensão e por centro, dossiê do docente e comparação. O score resume os indicadores selecionados no recorte disponível.
 
 ---
 
@@ -134,20 +137,20 @@ docentes/
 
 ### Fase 1 — Extração Histórica `dados.ufrn.br` & Unificação de Carreira (`Etapa a — Parte 1`) *(Concluída)*
 - Coleta automatizada de toda a série histórica via API CKAN (`19` pacotes oficiais, `99` arquivos CSV, `~366,7 MB` auditados em `data/bronze/manifest_bronze.json`);
-- Unificação determinística dos **2.860 docentes únicos ativos da UFRN** por `id_servidor` e `siape` na camada `data/silver/` (`36.187` projetos abertos válidos, `46.166` bolsas remuneradas geradas, `42.440` avaliações semestrais e `50.066` registros de orientação), validada por `6/6` testes automatizados em [`etl/tests/test_phase1_silver.py`](./etl/tests/test_phase1_silver.py) — detalhes em [`docs/architecture/FASE-01-mapeamento-execucao.md`](./docs/architecture/FASE-01-mapeamento-execucao.md).
+- Unificação de **2.860 docentes da UFRN** na camada `data/silver/`, com `36.187` projetos, `46.166` bolsas remuneradas, `42.440` avaliações semestrais e `50.066` registros agregados de orientação. [Testes da extração e curadoria](./etl/tests/test_phase1_silver.py)
 
 ### Fase 2 — Cruzamento de Canais Ativos, Base Curada Gold & Relatórios (`Etapa a — Parte 2`) *(Concluída)*
-- Coleta e verificação de **10.476 canais públicos ativos** em 10 plataformas (`SIGAA`, `OPENALEX`, `LATTES`, `ORCID`, `PORTAL_ACADEMICO`, `YOUTUBE`, `GITHUB`, `RESEARCHGATE`, `SCHOLAR` e `LINKEDIN`) seguindo o fluxo `Bronze → Silver`;
+- Identificação de **10.461 vínculos entre docentes e plataformas** em dez plataformas. A coleta consultou 2.860 portais SIGAA e encontrou 2.849 acessíveis.
 - Consolidação da **Base Curada Final (`data/gold/gold_base_curada_docentes.csv`)** com `2.860` docentes × `67` variáveis de carreira (`2.669` elegíveis ao Ranking Principal) e geração dos `5` relatórios analíticos oficiais da **Etapa (a)** em `data/gold/relatorios/` — validada por `5/5` testes automatizados em [`etl/tests/test_phase2_gold.py`](./etl/tests/test_phase2_gold.py) e documentada em [`docs/architecture/FASE-02-mapeamento-execucao.md`](./docs/architecture/FASE-02-mapeamento-execucao.md).
 
 ### Fase 3 — Motor do Score, Faixas e Classificação por Estrelas (`Etapa b`) *(Concluída)*
 - Implementação declarativa do motor parametrizado em [`etl/src/scoring/engine.py`](./etl/src/scoring/engine.py) e [`etl/src/scoring/run_phase3_scoring.py`](./etl/src/scoring/run_phase3_scoring.py), mantendo os parâmetros reais isolados em `config/methodology.private.yaml` e o memorial matemático completo em `docs/private/` durante o desenvolvimento (`RN01`);
-- Pontuação calculada e calibrada sobre os **2.669 docentes elegíveis da UFRN** em `data/gold/gold_ranking_docentes_score.csv` (5 sub-scores por dimensão, bônus de consistência, faixas qualitativas, **Estrelas `1★–5★`**, posições Geral/Centro/Unidade e selos de carreira), validada por `5/5` testes de invariantes matemáticos em [`etl/tests/test_phase3_scoring.py`](./etl/tests/test_phase3_scoring.py) — detalhes em [`docs/architecture/FASE-03-mapeamento-execucao.md`](./docs/architecture/FASE-03-mapeamento-execucao.md).
+- A proposta foi aplicada aos **2.669 docentes elegíveis**. O arquivo `data/gold/gold_ranking_docentes_score.csv` registra subnotas por dimensão, faixas de uma a cinco estrelas e posições por universidade, centro e unidade. [Testes do motor de pontuação](./etl/tests/test_phase3_scoring.py)
 
 ### Fase 4 — Banco de Dados Final, Sistema Web/PWA & Notebooks Google Colab (`Etapas c & d`) *(Concluída)*
-- Carga física das 9 tabelas do Esquema Estrela + view `vw_ranking_carreira_docente` em SQLite 3 nativo via [`etl/src/load/load_star_schema_db.py`](./etl/src/load/load_star_schema_db.py) (`20,82 MB`, zero necessidade de Docker);
-- Construção da API REST ([`backend/app/`](./backend/app/)) e da interface Web/Mobile PWA ([`frontend/public/`](./frontend/public/)) com consultas gerais, ordenação pelas 5 dimensões, filtros combinados, Pódio Top 3, **Dossiê Completo da Carreira Docente** (Gráfico Radar vs. Centro + Linha do Tempo Semestral + Projetos e Bolsas Abertas + Canais), Ranking de Centros e Comparador;
-- Criação dos **3 Notebooks Google Colab** ([`notebooks/`](./notebooks/)) capazes de rodar desde o ETL até **a exata mesma aplicação Web interativa dentro do próprio Google Colab** (`6/6` testes aprovados em [`etl/tests/test_phase4_webapp_and_colab.py`](./etl/tests/test_phase4_webapp_and_colab.py)).
+- Carga das nove tabelas do esquema estrela e da view `vw_ranking_carreira_docente` em SQLite, com cerca de 21 MB na coleta de referência. [Carregador do banco](./etl/src/load/load_star_schema_db.py)
+- API REST ([`backend/app/`](./backend/app/)) e [interface web responsiva](./frontend/public/) com ranking geral, cinco dimensões, filtros combinados, dossiê docente, ranking por centros e comparador.
+- Três notebooks preparados para executar o pipeline e abrir a interface no Colab. A validação local cobre a sintaxe dos notebooks e o funcionamento da API com o SQLite. [Notebooks](./notebooks/)
 
 ### Fase 5 — Publicação da Metodologia, Validação & Apresentação Final (`Etapa d`)
 - Virada da chave `METHODOLOGY_VISIBILITY=public` disponibilizando a página pública com toda a metodologia, fórmulas e critérios abertos;
@@ -157,14 +160,38 @@ docentes/
 
 ## 6. Como Executar Localmente ou no Google Colab
 
-### A) Rodar a Aplicação Web Localmente
+Os números das fases anteriores registram uma execução do projeto. Um clone do Git traz o código e a modelagem, pois os arquivos `data/bronze/`, `data/silver/` e `data/gold/` são gerados localmente. O ranking depende da base SQLite e da configuração final do grupo. Consulte o [diagrama do banco](./docs/DOSSIE_TECNICO_COMPLETO_PROJETO.md#41-diagrama-entidade-relacionamento-der-físico-executado) e o [roteiro de apresentação](./docs/GUIA_SLIDES_APRESENTACAO.md).
+
+### A) Preparar a base e os relatórios
+
+Execute na raiz com Python 3.11 ou superior.
+
 ```bash
-# Caso já possua os dados processados, suba diretamente o servidor Web + API:
-python3 backend/run_server.py --port 8000
-# Acesse no navegador: http://localhost:8000
+python -m pip install "PyYAML>=6.0.1"
+python etl/src/extract/run_phase1_extract.py --discover --download
+python etl/src/transform/build_silver_career.py
+python etl/src/enrichment/extract_channels_bronze.py --extract-all
+python etl/src/enrichment/build_silver_channels.py
+python etl/src/load/build_gold_curated.py
+python etl/reports/generate_curated_reports.py
 ```
 
-### B) Rodar no Google Colab (Mesma Aplicação Web & Pipeline Completo)
+A saída é `data/gold/gold_base_curada_docentes.csv`. Os relatórios ficam em `data/gold/relatorios/`. Registre o recorte usado e a cobertura dos canais ao apresentar os resultados. A presença de um link público e o pareamento por nome indicam uma associação e têm margem de erro.
+
+### B) Calcular o ranking e rodar a aplicação
+
+Coloque o YAML final em `config/methodology.private.yaml` ou configure `METHODOLOGY_CONFIG_PATH` no ambiente. Use uma nova versão da metodologia ao alterar os parâmetros. O YAML de exemplo serve de referência para a estrutura e para os testes do motor.
+
+```bash
+python etl/src/scoring/run_phase3_scoring.py
+python etl/src/load/load_star_schema_db.py
+python -m unittest discover -s etl/tests -v
+python backend/run_server.py --port 8000
+```
+
+Abra [o ranking local](http://127.0.0.1:8000). Se já tiver um SQLite pronto, use `python backend/run_server.py --db caminho/do/banco.db`. Na apresentação, inicie o servidor com a variável de ambiente `METHODOLOGY_VISIBILITY=public` e confira se a aba Metodologia identifica o ciclo, mostra a fórmula e libera os parâmetros correspondentes. No PowerShell, use `$env:METHODOLOGY_VISIBILITY = 'public'` antes de iniciar o servidor. Inclua no roteiro a justificativa dos pesos e faixas escolhidos pelo grupo.
+
+### C) Rodar no Google Colab
 1. **Etapa (a) — Pipeline Medallion & Relatórios:** [`notebooks/01_Pipeline_Medallion_Dados_UFRN.ipynb`](./notebooks/01_Pipeline_Medallion_Dados_UFRN.ipynb)
 2. **Etapas (b) & (d) — Motor de Score & Banco Star Schema:** [`notebooks/02_Banco_Star_Schema_e_Motor_Ranking.ipynb`](./notebooks/02_Banco_Star_Schema_e_Motor_Ranking.ipynb)
 3. **Etapa (c) — Mesma Aplicação Web Interativa no Colab:** [`notebooks/03_Aplicacao_Web_Ranking_Colab.ipynb`](./notebooks/03_Aplicacao_Web_Ranking_Colab.ipynb) *(usa o proxy nativo `google.colab.output.serve_kernel_port_as_window` e `serve_kernel_port_as_iframe`, sem exigir conta no ngrok)*.

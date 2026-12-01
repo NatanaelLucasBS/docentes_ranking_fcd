@@ -8,7 +8,7 @@
 ## 1. Diretriz de Escopo do Produto: Expandir o Ranking sem Desviar dele
 
 - **O que o sistema NÃO faz:** Não é um mural de inscrição em bolsas nem um sistema transacional de matrícula/seleção — esse papel operacional já pertence ao **SIGAA**.
-- **O que o sistema FAZ:** É estritamente um **Ranking Analítico de Carreira Docente**. Enquanto o *Circular UFRN* olha apenas para `nome + nota isolada de turma`, nosso Ranking valida a qualidade das aulas do professor cruzando **toda a trajetória dele na UFRN**: quantos projetos ele abriu e coordenou, quantas bolsas gerou para alunos (Monitoria/Ensino, Iniciação Científica/Pesquisa e Extensão), quantas orientações conduziu e quais canais ativos (GitHub, YouTube, LinkedIn, etc.) mantém. **Quanto mais consistente e produtiva a carreira acadêmica que sustenta suas aulas, mais alto o docente se posiciona no Ranking.**
+- O sistema apresenta um ranking dos indicadores de carreira registrados na UFRN, com avaliações discentes, projetos, bolsas, orientações e canais identificados. A Avaliação Institucional do Circular UFRN orientou os fluxos de consulta por professor, componente e unidade. [Circular UFRN](https://circular-ufrn.netlify.app/home/rating)
 
 ---
 
