@@ -79,21 +79,43 @@ Use um diagrama simples: **fontes → Bronze → Silver → Gold → relatórios
 
 **Fala — Natanael:** explicar como interpretar a pontuação e evitar tratá-la como medida absoluta de qualidade.
 
-## Slide 7 — Modelo do banco de dados
+## Slide 7 — Modelagem, banco de dados e JOINs
 
-- Mostre o diagrama do SQLite final, destacando dimensões, fatos e a consulta do ranking.
-- Explique em uma frase como as tabelas históricas se conectam ao score por docente e ciclo.
-- Use nomes e quantidades conferidos no banco que será demonstrado.
+- **Banco:** SQLite local (`ranking_docentes_ufrn.db`) modelado em **Star Schema (Esquema Estrela)**.
+- **JOINs principais:** todas as tabelas fato (avaliações, turmas, projetos, bolsas, orientações) e `dim_canais_comunicacao` conectam-se à dimensão central `dim_docentes` pela chave **`id_servidor`**, além do vínculo de unidades por **`sigla_centro`**.
+- **Camada de consumo:** a view `vw_ranking_carreira_docente` consolida os JOINs por docente e ciclo para alimentar a API.
 
-**Fala — Cleiton:** apresentar a modelagem final sem detalhar cada coluna.
+```mermaid
+flowchart LR
+    D["dim_docentes (id_servidor, sigla_centro)"]
+    C["dim_canais_comunicacao (id_servidor)"]
+    F1["fato_avaliacoes (id_servidor)"]
+    F2["fato_projetos_pesquisa_extensao (id_servidor)"]
+    F3["fato_ensino_orientacoes (id_servidor)"]
+    V["vw_ranking_carreira_docente"]
 
-## Slide 8 — Sistema desenvolvido
+    D ---|JOIN id_servidor| C
+    D ---|JOIN id_servidor| F1
+    D ---|JOIN id_servidor| F2
+    D ---|JOIN id_servidor| F3
+    D --> V
+```
 
-- Use uma captura da interface real.
-- Destaque ranking geral, filtros, dimensões, dossiê e comparação de docentes.
-- Explique que a aplicação consulta a base preparada e permite verificar a metodologia.
+**Fala — Cleiton:** apresentar a modelagem em estrela, o papel do SQLite e como os JOINs por `id_servidor` unificam o histórico do docente.
 
-**Fala — Cleiton:** dar contexto para a demonstração ao vivo.
+## Slide 8 — Sistema desenvolvido e comunicação
+
+- **Comunicação:** **Frontend (HTML/JS/PWA)** ↔ **API REST (Python HTTP Server)** ↔ **SQLite** (leitura via views e queries parametrizadas).
+- **Fluxo:** a interface envia requisições JSON para os endpoints da API (ranking, filtros, dossiê, comparação e metodologia com governança `METHODOLOGY_VISIBILITY=public`), que consulta o SQLite e retorna os dados em tempo real.
+- Use uma captura da interface real (ou o link em produção no Render).
+
+```mermaid
+flowchart LR
+    U["Navegador / PWA (frontend/public)"] <-->|"HTTP / JSON (API REST)"| B["Backend Python (backend/run_server.py)"]
+    B <-->|"SQL (Star Schema / Views)"| DB["SQLite (ranking_docentes_ufrn.db)"]
+```
+
+**Fala — Cleiton:** explicar a comunicação entre frontend, API Python e SQLite, dando contexto para a demonstração ao vivo.
 
 ## Demonstração ao vivo — fora dos slides (cerca de 3 minutos)
 
