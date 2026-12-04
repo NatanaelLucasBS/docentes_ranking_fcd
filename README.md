@@ -8,6 +8,7 @@
 | Professor | JOSENALDE BARBOSA DE OLIVEIRA |
 | Trabalho acadêmico | Ranking dos Docentes UFRN |
 | Integrantes | Pedro Davi, Natanael Lucas e Cleiton Mizael |
+| Aplicação online (Deploy) | [https://docentes-ranking-fcd.onrender.com/](https://docentes-ranking-fcd.onrender.com/) |
 
 Cleiton Mizael monta a apresentação com base no [roteiro de até 10 slides, demonstração ao vivo e divisão das falas](./docs/GUIA_SLIDES_APRESENTACAO.md).
 
